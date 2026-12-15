@@ -71,12 +71,12 @@ export function matchSpineHref(tocHref: string, spineHrefs: string[]): string | 
  * spine position being read now, pick the last chapter that starts at or
  * before it. If several chapters start in the same file, the first wins.
  */
-export function chapterForSpineIndex(
-  chapters: Chapter[],
-  chapterSpineIndex: (chapter: Chapter) => number | undefined,
+export function chapterForSpineIndex<C extends Chapter>(
+  chapters: C[],
+  chapterSpineIndex: (chapter: C) => number | undefined,
   currentSpineIndex: number,
-): Chapter | undefined {
-  let best: { chapter: Chapter; index: number } | undefined
+): C | undefined {
+  let best: { chapter: C; index: number } | undefined
   for (const chapter of chapters) {
     const index = chapterSpineIndex(chapter)
     if (index === undefined || index > currentSpineIndex) continue
