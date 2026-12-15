@@ -93,7 +93,7 @@ export function ChapterSheet({ open, chapters, currentNumber, onPick, onClose }:
                       type="button"
                       onClick={() => onPick(chapter)}
                       aria-current={isCurrent ? 'true' : undefined}
-                      className={`flex w-full items-baseline gap-3 rounded-xl px-3 py-3 text-left transition-colors hover:bg-default active:bg-default ${isCurrent ? 'bg-accent-soft font-semibold text-blue-ink' : ''}`}
+                      className={`press flex w-full items-baseline gap-3 rounded-xl px-3 py-3 text-left hover:bg-default active:bg-default ${isCurrent ? 'bg-accent-soft font-semibold text-blue-ink' : ''}`}
                       style={{ paddingLeft: `${0.75 + chapter.depth * 1}rem` }}
                     >
                       <span

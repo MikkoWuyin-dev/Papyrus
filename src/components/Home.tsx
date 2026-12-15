@@ -5,12 +5,13 @@
  * Built from HeroUI pieces: Button, Card, Alert and AlertDialog.
  */
 import { Alert, AlertDialog, Button, Card } from '@heroui/react'
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type CSSProperties } from 'react'
 import { bookIdFor } from '../lib/bookId'
 import { readBookInfo, readCover } from '../lib/epub'
 import { formatPercent } from '../lib/progress'
 import type { ReaderTheme } from '../lib/readerTheme'
 import { installer, useCanInstall } from '../lib/install'
+import { hideSplash } from '../lib/splash'
 import { requestPersistentStorage, store, type BookRecord, type ReadingPosition } from '../lib/storage'
 import { openBook } from '../route'
 import { BookCover } from './BookCover'
@@ -63,6 +64,11 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
   const [removing, setRemoving] = useState<BookRecord | null>(null)
   const [removeOpen, setRemoveOpen] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
+
+  // The loading screen fades once your library is read.
+  useEffect(() => {
+    if (entries) hideSplash()
+  }, [entries])
 
   useEffect(() => {
     let alive = true
@@ -141,7 +147,7 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
             aria-label={theme === 'dark' ? 'Use light theme' : 'Use dark theme'}
             className="rounded-full"
           >
-            {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+            {theme === 'dark' ? <SunIcon key="sun" className="icon-swap" /> : <MoonIcon key="moon" className="icon-swap" />}
           </Button>
           <Button variant="primary" onPress={pickFile} isPending={busy} className="rounded-full">
             {!busy && <PlusIcon width={18} height={18} />}
@@ -161,7 +167,7 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
       />
 
       {error && (
-        <Alert status="danger" className="mb-6">
+        <Alert status="danger" className="rise-in mb-6">
           <Alert.Indicator />
           <Alert.Content>
             <Alert.Title>Couldn’t add that book</Alert.Title>
@@ -171,7 +177,7 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
       )}
 
       {entries && entries.length === 0 && (
-        <Card className="mt-10 items-center gap-0 px-6 py-10 text-center">
+        <Card className="rise-in mt-10 items-center gap-0 px-6 py-10 text-center">
           <Logo width={72} height={72} />
           <p className="mt-4 font-serif text-xl font-semibold">No books yet</p>
           <p className="mt-1 max-w-xs text-sm text-muted">
@@ -184,13 +190,14 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
       )}
 
       <ul className="space-y-4">
-        {entries?.map(({ book, position, cover }) => (
-          <li key={book.id}>
+        {entries?.map(({ book, position, cover }, index) => (
+          // Books rise into place one after another when the library first shows.
+          <li key={book.id} className="rise-in" style={{ '--i': Math.min(index, 6) } as CSSProperties}>
             <Card className="flex-row gap-4 p-3">
               <button
                 type="button"
                 onClick={() => openBook(book.id)}
-                className="w-20 shrink-0 self-start rounded-md outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:opacity-80"
+                className="press w-20 shrink-0 self-start rounded-md outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:opacity-80"
                 aria-label={`Open ${book.title}`}
               >
                 <BookCover id={book.id} title={book.title} image={cover} />
@@ -270,7 +277,8 @@ function ReadingProgress({ position }: { position?: ReadingPosition }) {
           aria-valuenow={Math.round(progress * 100)}
           className="mt-1.5 h-1 overflow-hidden rounded-full bg-default"
         >
-          <div className="h-full rounded-full bg-accent" style={{ width: `${progress * 100}%` }} />
+          {/* Fills in from the left when the library shows (index.css, .fill-in). */}
+          <div className="fill-in h-full origin-left rounded-full bg-accent" style={{ transform: `scaleX(${progress})` }} />
         </div>
       )}
     </div>

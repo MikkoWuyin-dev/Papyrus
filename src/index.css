@@ -184,6 +184,124 @@ body {
   word-spacing: normal;
 }
 
+/*
+ * Motion
+ * ------
+ * Small, quick movements that confirm what you did. The rules:
+ *   - only transform and opacity move, which the phone's graphics chip
+ *     handles on its own, so they stay smooth even while the phone is busy
+ *     opening a book;
+ *   - nothing ever moves the book's text while you read;
+ *   - with "reduce motion" on in the phone's settings, everything here is
+ *     switched off (see the end of this section).
+ * The loading screen's own animation lives in index.html.
+ */
+:root {
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* A light press: rows, cover buttons, option buttons and colour swatches
+   shrink a touch under your finger. (HeroUI's buttons already do this.) */
+.press {
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms var(--ease-out);
+}
+.press:active {
+  transform: scale(0.97);
+}
+
+/* Rises gently into place when it appears. Set --i (0, 1, 2…) to stagger a list. */
+.rise-in {
+  animation: rise-in 360ms var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* A progress line that fills in from the left when it first shows. */
+.fill-in {
+  animation: fill-in 700ms var(--ease-out) 150ms backwards;
+}
+@keyframes fill-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* The sun and moon turn in when you switch between light and dark. */
+.icon-swap {
+  animation: icon-swap 300ms var(--ease-out);
+}
+@keyframes icon-swap {
+  from {
+    opacity: 0;
+    transform: rotate(-60deg) scale(0.6);
+  }
+}
+
+/* A tick that pops in when you pick something. */
+.pop-in {
+  animation: pop-in 220ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+/*
+ * Screen changes (lib/viewTransition.ts). The browser fades between a
+ * picture of the old screen and the new one.
+ *   screen: the library and a book. The new screen lifts in slightly.
+ *   theme:  light and dark simply cross-fade.
+ */
+::view-transition-group(root) {
+  animation-duration: 240ms;
+}
+:root[data-transition="screen"]::view-transition-old(root) {
+  animation: vt-out 160ms ease-in both;
+}
+:root[data-transition="screen"]::view-transition-new(root) {
+  animation: vt-in 240ms var(--ease-out) both;
+}
+:root[data-transition="theme"]::view-transition-old(root),
+:root[data-transition="theme"]::view-transition-new(root) {
+  animation-duration: 280ms;
+  animation-timing-function: ease;
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .press:active {
+    transform: none;
+  }
+  .rise-in,
+  .fill-in,
+  .icon-swap,
+  .pop-in {
+    animation: none;
+  }
+}
+
 /* The reader menu slides up from the floating pill (see ReaderDock.tsx). */
 .dock-panel {
   transition:

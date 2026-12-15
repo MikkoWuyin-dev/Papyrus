@@ -8,6 +8,7 @@ import { AppUpdates } from './components/AppUpdates'
 import { Home } from './components/Home'
 import { Reader } from './components/Reader'
 import { fontCache } from './lib/fontCache'
+import { hideSplash } from './lib/splash'
 import type { ReaderTheme } from './lib/readerTheme'
 import { store, type BookRecord, type ReadingPosition } from './lib/storage'
 import { goHome, useRoute } from './route'
@@ -52,6 +53,7 @@ function ReaderScreen({ bookId, theme, onToggleTheme }: { bookId: string; theme:
       ])
       if (!alive) return
       if (!book || !data) {
+        hideSplash()
         setLoaded({ state: 'missing' })
         return
       }

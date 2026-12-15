@@ -6,7 +6,8 @@
  * index.html applies the saved choice before the page paints, so there's
  * no white flash when you open the app at night.
  */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
+import { withViewTransition } from './lib/viewTransition'
 import type { ReaderTheme } from './lib/readerTheme'
 import { accentFor, useReadingSettings } from './lib/settings'
 
@@ -21,7 +22,9 @@ function initialTheme(): ReaderTheme {
 export function useTheme() {
   const [theme, setTheme] = useState<ReaderTheme>(initialTheme)
 
-  useEffect(() => {
+  // A layout effect, so <html> already has the new theme when the light/dark
+  // cross-fade takes its "after" picture (see toggleTheme).
+  useLayoutEffect(() => {
     // HeroUI reads the theme from <html>: the "dark"/"light" class and data-theme.
     const root = document.documentElement
     root.classList.toggle('dark', theme === 'dark')
@@ -34,11 +37,14 @@ export function useTheme() {
   }, [theme])
 
   const toggleTheme = useCallback(() => {
-    setTheme((current) => {
-      const next = current === 'dark' ? 'light' : 'dark'
-      localStorage.setItem(KEY, next)
-      return next
-    })
+    // Light and dark cross-fade instead of snapping (lib/viewTransition.ts).
+    withViewTransition('theme', () =>
+      setTheme((current) => {
+        const next = current === 'dark' ? 'light' : 'dark'
+        localStorage.setItem(KEY, next)
+        return next
+      }),
+    )
   }, [])
 
   return { theme, toggleTheme }

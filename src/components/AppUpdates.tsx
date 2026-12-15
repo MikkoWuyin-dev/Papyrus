@@ -41,7 +41,7 @@ export function AppUpdates({ visible }: { visible: boolean }) {
       role="status"
       className="fixed inset-x-0 bottom-0 z-50 flex justify-center px-4 pb-[max(env(safe-area-inset-bottom),1rem)]"
     >
-      <div className="flex w-full max-w-md items-center gap-3 glass-strong rounded-2xl p-3 pl-4 text-overlay-foreground">
+      <div className="rise-in flex w-full max-w-md items-center gap-3 glass-strong rounded-2xl p-3 pl-4 text-overlay-foreground">
         {needRefresh ? (
           <>
             <p className="flex-1 text-sm">A new version of Papyrus is ready.</p>

@@ -7,6 +7,7 @@
  * do the right thing for free.
  */
 import { useSyncExternalStore } from 'react'
+import { withViewTransition } from './lib/viewTransition'
 
 export type Route = { name: 'home' } | { name: 'read'; bookId: string }
 
@@ -15,9 +16,11 @@ function parse(hash: string): Route {
   return match ? { name: 'read', bookId: match[1] } : { name: 'home' }
 }
 
+// Every move between screens (a tap, or the phone's Back button) cross-fades.
 const subscribe = (onChange: () => void) => {
-  window.addEventListener('hashchange', onChange)
-  return () => window.removeEventListener('hashchange', onChange)
+  const onHashChange = () => withViewTransition('screen', onChange)
+  window.addEventListener('hashchange', onHashChange)
+  return () => window.removeEventListener('hashchange', onHashChange)
 }
 
 export function useRoute(): Route {

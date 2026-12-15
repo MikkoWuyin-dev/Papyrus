@@ -43,7 +43,7 @@
  * height changed by a few pixels, and the redrawn chapter had to download
  * its font again, which fails with no connection.
  */
-import { Button, Card, Spinner } from '@heroui/react'
+import { Button, Card } from '@heroui/react'
 import ePub, { EpubCFI, type Book, type Location, type Rendition } from '@likecoin/epub-ts'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
@@ -55,6 +55,7 @@ import { createPositionSaver } from '../lib/positionSaver'
 import { estimateProgress, formatPercent, LOCATION_CHARS, scrollFraction } from '../lib/progress'
 import { applyReaderCss, readerCss, type ReaderTheme } from '../lib/readerTheme'
 import { widthChanged } from '../lib/resize'
+import { hideSplash } from '../lib/splash'
 import { backgroundFor, settingsStore, useReadingSettings } from '../lib/settings'
 import { store, type Bookmark, type BookRecord, type ReadingPosition } from '../lib/storage'
 import { chapterForSpineIndex, flattenToc, matchSpineHref, type Chapter } from '../lib/toc'
@@ -63,6 +64,7 @@ import { AutoScrollBar } from './AutoScrollBar'
 import { BookmarkSheet } from './BookmarkSheet'
 import { ChapterSheet } from './ChapterSheet'
 import { ArrowUpIcon, ChevronLeft, ChevronRight } from './icons'
+import { LogoLoader } from './LogoLoader'
 import { ReaderDock } from './ReaderDock'
 
 /** A TOC chapter we've matched to a file in the book. */
@@ -599,6 +601,12 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
   const openChapters = useCallback(() => setSheetOpen(true), [])
   const ready = status === 'ready'
 
+  // Opening Papyrus straight into a book: the loading screen stays up until
+  // the book is on screen (or has failed to open), then fades.
+  useEffect(() => {
+    if (status !== 'loading') hideSplash()
+  }, [status])
+
   // The end-of-chapter card's buttons. Each stops a running countdown first,
   // so it can't open the next chapter while yours is still loading.
   const goNext = useCallback(() => {
@@ -689,10 +697,7 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
 
         {status === 'loading' && (
           <div className="absolute inset-0 grid place-items-center">
-            <div className="flex flex-col items-center gap-3 text-sm text-muted">
-              <Spinner color="accent" />
-              Opening book…
-            </div>
+            <LogoLoader label="Opening book…" />
           </div>
         )}
         {status === 'error' && (
