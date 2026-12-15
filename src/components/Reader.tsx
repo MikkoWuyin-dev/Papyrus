@@ -51,6 +51,7 @@ import { excerptAt, inBookOrder, newBookmarkId } from '../lib/bookmarks'
 import { createAutoNext, type AutoNext } from '../lib/autoNext'
 import { createAutoScroller, MAX_SPEED, MIN_SPEED, type AutoScroller, type AutoScrollState, type PauseReason } from '../lib/autoScroll'
 import { fontCache } from '../lib/fontCache'
+import { chapterSettled, snapshotChapter } from '../lib/chapterSnapshot'
 import { createPageTurn } from '../lib/pageTurn'
 import { createPositionSaver } from '../lib/positionSaver'
 import { estimateProgress, formatPercent, LOCATION_CHARS, scrollFraction } from '../lib/progress'
@@ -92,7 +93,7 @@ interface Props {
 
 export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Props) {
   const viewerRef = useRef<HTMLDivElement>(null)
-  /** Fades the reading area out while a chapter is swapped, so you never see the empty page in between. */
+  /** Holds a still copy of the old chapter up while a chapter is swapped, so you never see the empty page in between. */
   const [pageTurn] = useState(() => createPageTurn())
   const turn = pageTurn.turn
   const engine = useRef<{ book: Book; rendition: Rendition; scroller?: HTMLElement } | null>(null)
@@ -200,6 +201,13 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
     })
     engine.current = { book: epub, rendition }
     applyReaderCss(rendition, cssRef.current)
+
+    // Changing chapter (lib/pageTurn.ts): copy the page as it is, and know
+    // when the new chapter has its fonts.
+    pageTurn.configure({
+      snapshot: (area) => snapshotChapter(area, scroller ?? undefined),
+      settled: () => chapterSettled(rendition.getContents().map((contents) => contents.document)),
+    })
 
     // Only re-lay out the chapter when the screen gets wider or narrower,
     // not when it gets taller or shorter (lib/resize.ts explains why). The
@@ -450,6 +458,7 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
 
     return () => {
       alive = false
+      pageTurn.configure({})
       auto.destroy()
       autoNext.current = null
       sizes?.disconnect()
@@ -466,7 +475,7 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
       chapterEnd.remove()
       mount.remove()
     }
-  }, [book.id, data, initialPosition, chapterEnd, turn])
+  }, [book.id, data, initialPosition, chapterEnd, pageTurn, turn])
 
   /**
    * You let go of a slider (or picked a font): the text has reflowed, so

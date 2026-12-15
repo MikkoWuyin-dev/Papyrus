@@ -198,23 +198,46 @@ body {
 }
 
 /*
- * Changing chapter (lib/pageTurn.ts). The engine empties its scroll box
- * before it loads the next chapter, so for a moment the page was blank and
- * the end-of-chapter card sat alone at the top. Now the reading area fades
- * out first (quickly), the swap happens out of sight, and the new chapter
- * fades in. The card and the "previous chapter" pill stay hidden until then.
+ * Changing chapter (lib/pageTurn.ts, lib/chapterSnapshot.ts). The engine
+ * empties its scroll box before it loads the next chapter. So a still copy
+ * of the old page (the "curtain") goes up first, the swap happens behind it,
+ * and once the new chapter is drawn the copy fades away over it.
+ *
+ * While the swap runs, the real end-of-chapter card and the "previous
+ * chapter" pill are hidden: the card would sit at the top of the empty box,
+ * and the pill would briefly show the old chapter's neighbour.
  */
+.turn-curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--background);
+  visibility: hidden;
+  transition: opacity 180ms var(--ease-out);
+}
+.turn-curtain[data-shown] {
+  visibility: visible;
+}
+.turn-curtain[data-leaving] {
+  opacity: 0;
+}
+.reader-main[data-turning] .reader-viewer .chapter-end {
+  visibility: hidden;
+}
+.reader-main[data-turning] .prev-pill {
+  opacity: 0;
+  transition-duration: 0s;
+}
+/* Fallback when no copy could be made: fade the page out, swap, fade it in. */
 .reader-viewer {
   transition: opacity 200ms var(--ease-out);
 }
-.reader-main[data-turning] .reader-viewer {
+.reader-main[data-fading] .reader-viewer {
   opacity: 0;
   transition-duration: 120ms;
   transition-timing-function: ease-in;
-}
-.reader-main[data-turning] .chapter-end,
-.reader-main[data-turning] .prev-pill {
-  visibility: hidden;
 }
 
 /*
@@ -399,7 +422,8 @@ body {
   .press:active {
     transform: none;
   }
-  .reader-viewer {
+  .reader-viewer,
+  .turn-curtain {
     transition: none;
   }
   .rise-in,
