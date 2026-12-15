@@ -26,6 +26,9 @@ describe('readerCss', () => {
     expect(literata).toContain(`${base}/fonts/`)
     expect(literata).toContain('"Papyrus Literata"')
 
+    expect(css({ font: 'figtree' })).toContain('figtree-latin-wght-normal.woff2')
+    expect(css({ font: 'playfair' })).toContain('playfair-display-latin-wght-normal.woff2')
+
     const sans = css({ font: 'sans' })
     expect(sans).toContain('font-family')
     expect(sans).not.toContain('@font-face')

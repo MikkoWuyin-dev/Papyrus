@@ -1,7 +1,13 @@
 /**
- * The two reading fonts that ship with Papyrus (Literata and Atkinson
- * Hyperlegible). The files live in public/fonts/ with their licences
- * (SIL Open Font License, free to bundle).
+ * The fonts that ship with Papyrus. The files live in public/fonts/ with
+ * their licences (all SIL Open Font License, free to bundle):
+ *
+ * - Figtree: the app's interface font (buttons, menus, settings).
+ * - Playfair Display: headings (the Papyrus title, book titles).
+ * - Literata and Atkinson Hyperlegible: extra reading fonts.
+ *
+ * All four are also reading font choices. The service worker keeps a copy
+ * of every file in public/fonts/, so they all work offline.
  *
  * Why build @font-face rules in code instead of a CSS file? The book is
  * shown inside an iframe, which is a separate little web page: fonts loaded
@@ -28,11 +34,19 @@ interface Face {
 }
 
 const FACES: Face[] = []
+// Variable fonts: one file per style covers every weight in the range.
+const VARIABLE = [
+  { family: 'Papyrus Literata', name: 'literata', weight: '200 900' },
+  { family: 'Papyrus Figtree', name: 'figtree', weight: '300 900' },
+  { family: 'Papyrus Playfair', name: 'playfair-display', weight: '400 900' },
+]
 for (const style of ['normal', 'italic'] as const) {
-  FACES.push(
-    { family: 'Papyrus Literata', file: `literata-latin-wght-${style}.woff2`, style, weight: '200 900', range: LATIN },
-    { family: 'Papyrus Literata', file: `literata-latin-ext-wght-${style}.woff2`, style, weight: '200 900', range: LATIN_EXT },
-  )
+  for (const { family, name, weight } of VARIABLE) {
+    FACES.push(
+      { family, file: `${name}-latin-wght-${style}.woff2`, style, weight, range: LATIN },
+      { family, file: `${name}-latin-ext-wght-${style}.woff2`, style, weight, range: LATIN_EXT },
+    )
+  }
   for (const weight of ['400', '700']) {
     FACES.push(
       { family: 'Papyrus Atkinson', file: `atkinson-hyperlegible-latin-${weight}-${style}.woff2`, style, weight, range: LATIN },
@@ -56,11 +70,33 @@ export function fontFaceCss(baseUrl: string): string {
   ).join('\n')
 }
 
-/** Add the font rules to the app's own page once, so the font picker can show each font. */
+/**
+ * Stand-ins shown for a moment while Figtree and Playfair load. They are
+ * system fonts stretched to take up the same space, so text doesn't jump
+ * when the real font arrives. (Sizes measured against Arial and Times.)
+ */
+export const FALLBACK_FACES_CSS = `@font-face {
+  font-family: "Papyrus Figtree Fallback";
+  src: local("Arial"), local("Roboto"), local("Liberation Sans");
+  size-adjust: 99.4%;
+  ascent-override: 95.5%;
+  descent-override: 25.1%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Papyrus Playfair Fallback";
+  src: local("Times New Roman"), local("Noto Serif"), local("Liberation Serif");
+  size-adjust: 109%;
+  ascent-override: 99.3%;
+  descent-override: 23%;
+  line-gap-override: 0%;
+}`
+
+/** Add the font rules to the app's own page once, for the interface, headings and the font picker. */
 export function installAppFonts() {
   if (document.getElementById('papyrus-fonts')) return
   const style = document.createElement('style')
   style.id = 'papyrus-fonts'
-  style.textContent = fontFaceCss(window.location.origin)
+  style.textContent = `${fontFaceCss(window.location.origin)}\n${FALLBACK_FACES_CSS}`
   document.head.appendChild(style)
 }

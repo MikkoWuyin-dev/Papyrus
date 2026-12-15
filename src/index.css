@@ -36,6 +36,9 @@
     --brand-navy: #0b1633;
     --brand-gold: #e0b04a;
     --radius: 0.75rem;
+
+    /* Fonts (files and fallbacks in lib/fonts.ts). Overrides HeroUI's system font. */
+    --font-sans: "Papyrus Figtree", "Papyrus Figtree Fallback", system-ui, sans-serif;
   }
 
   /* Light theme: warm papyrus-white surfaces. */
@@ -117,7 +120,14 @@
 }
 
 @theme {
-  --font-serif: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
+  /* Figtree for the interface, Playfair Display for headings (font-serif). */
+  --font-sans: "Papyrus Figtree", "Papyrus Figtree Fallback", system-ui, sans-serif;
+  --font-serif: "Papyrus Playfair", "Papyrus Playfair Fallback", ui-serif, Georgia, serif;
+}
+
+/* Headings wrap into even lines instead of leaving one word alone on the last line. */
+:where(h1, h2, h3, .font-serif) {
+  text-wrap: balance;
 }
 
 html {

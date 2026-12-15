@@ -30,6 +30,10 @@ export const FONTS = [
   { id: 'literata', label: 'Literata', family: '"Papyrus Literata", Georgia, serif' },
   { id: 'serif', label: 'Classic serif', family: '"Iowan Old Style", "New York", Georgia, "Times New Roman", serif' },
   { id: 'sans', label: 'Sans', family: 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif' },
+  // Figtree: the app's own interface font, clean and friendly.
+  { id: 'figtree', label: 'Figtree', family: '"Papyrus Figtree", system-ui, sans-serif' },
+  // Playfair Display: the headings font. Elegant, but best at larger text sizes.
+  { id: 'playfair', label: 'Playfair', family: '"Papyrus Playfair", Georgia, serif' },
   // Atkinson Hyperlegible: made by the Braille Institute to keep letters easy to tell apart.
   { id: 'atkinson', label: 'Hyperlegible', family: '"Papyrus Atkinson", system-ui, sans-serif' },
 ] as const satisfies readonly FontOption[]
