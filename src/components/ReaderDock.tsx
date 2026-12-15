@@ -235,7 +235,7 @@ export function ReaderDock({
             onPress={() => setView('settings')}
           />
           <MenuItem
-            icon={theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+            icon={theme === 'dark' ? <SunIcon key="sun" className="icon-swap" /> : <MoonIcon key="moon" className="icon-swap" />}
             label={theme === 'dark' ? 'Light theme' : 'Dark theme'}
             onPress={onToggleTheme}
           />

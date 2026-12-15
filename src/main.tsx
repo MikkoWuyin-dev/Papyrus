@@ -6,6 +6,7 @@ import { browserAppFonts, keepAppFontsOnCopies } from './lib/appFonts'
 import { fontCache, startFontCache } from './lib/fontCache'
 import { installAppFonts } from './lib/fonts'
 import { installer } from './lib/install'
+import { armSplashFailsafe } from './lib/splash'
 
 // Lets the font picker in Reading settings show each font in its own style.
 installAppFonts()
@@ -13,6 +14,9 @@ installAppFonts()
 startFontCache()
 // Once those copies are in, the app's own text (menus, headings) reads from them too.
 keepAppFontsOnCopies({ cache: fontCache, ...browserAppFonts() })
+
+// Never let the loading screen hide the app for long if something goes wrong.
+armSplashFailsafe()
 
 // Catch Chrome's "can be installed" event early, before any screen has drawn.
 installer.attach(window)

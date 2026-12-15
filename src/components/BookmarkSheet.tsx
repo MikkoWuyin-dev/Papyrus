@@ -43,7 +43,7 @@ export function BookmarkSheet({ open, bookmarks, onPick, onDelete, onClose }: Pr
                     <button
                       type="button"
                       onClick={() => onPick(mark)}
-                      className="min-w-0 flex-1 rounded-xl px-3 py-3 text-left transition-colors hover:bg-default active:bg-default"
+                      className="press min-w-0 flex-1 rounded-xl px-3 py-3 text-left hover:bg-default active:bg-default"
                     >
                       <span className="flex items-baseline justify-between gap-3">
                         <span className="truncate font-semibold">{mark.chapterLabel ?? 'Bookmark'}</span>

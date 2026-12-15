@@ -8,6 +8,7 @@ import { AppUpdates } from './components/AppUpdates'
 import { Home } from './components/Home'
 import { Reader } from './components/Reader'
 import { fontCache } from './lib/fontCache'
+import { hideSplash } from './lib/splash'
 import type { ReaderTheme } from './lib/readerTheme'
 import { store, type BookRecord, type ReadingPosition } from './lib/storage'
 import { goHome, useRoute } from './route'
@@ -52,6 +53,7 @@ function ReaderScreen({ bookId, theme, onToggleTheme }: { bookId: string; theme:
       ])
       if (!alive) return
       if (!book || !data) {
+        hideSplash()
         setLoaded({ state: 'missing' })
         return
       }
@@ -63,10 +65,12 @@ function ReaderScreen({ bookId, theme, onToggleTheme }: { bookId: string; theme:
     }
   }, [bookId])
 
-  if (loaded.state === 'loading') return null
+  // An empty page while the book loads from the device (usually a blink):
+  // the cover grows into it (lib/morph.ts).
+  if (loaded.state === 'loading') return <div className="book-page min-h-dvh bg-background" />
   if (loaded.state === 'missing') {
     return (
-      <div className="grid min-h-dvh place-items-center p-8 text-center">
+      <div className="book-page grid min-h-dvh place-items-center bg-background p-8 text-center">
         <div>
           <p className="font-serif text-lg font-semibold">This book isn’t on this device anymore.</p>
           <Button variant="primary" onPress={goHome} className="mt-4">

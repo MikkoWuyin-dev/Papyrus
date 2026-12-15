@@ -24,8 +24,88 @@
         if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#09090a')
       } catch (e) {}
     </script>
+    <!--
+      The loading screen: the ibis flies in and lands on its standard. It
+      lives here, in the first file the phone downloads, so it costs about
+      1.5 KB and shows before any of the app's code arrives. lib/splash.ts
+      takes it away once the first screen is ready:
+        - The first open of a visit (data-splash="full") plays the whole
+          flight, about 1.2 seconds, even if the app is ready sooner.
+        - Every other open (data-splash="quick") stays invisible for a
+          quarter second, so a quick start never flashes it. If the app is
+          ready while the bird is still in the air, the rest of the flight
+          is sped up so it always lands, in about a fifth of a second.
+      components/LogoLoader.tsx reuses the .pl styles with the bird already
+      perched. Only transform and opacity move, so a busy phone stays smooth.
+    -->
+    <script>
+      // A "visit" lasts until the tab or installed app is closed.
+      try {
+        var flown = sessionStorage.getItem('papyrus:flown')
+        document.documentElement.dataset.splash = flown ? 'quick' : 'full'
+        sessionStorage.setItem('papyrus:flown', '1')
+      } catch (e) {
+        document.documentElement.dataset.splash = 'quick'
+      }
+    </script>
+    <style>
+      @font-face { font-family: "Papyrus Splash Serif"; src: url(/fonts/playfair-display-latin-wght-normal.woff2) format("woff2"); font-weight: 400 900; font-display: swap; }
+      #splash { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #f8f5ee; transition: opacity 180ms ease; }
+      html.dark #splash { background: #09090a; }
+      #splash.pl-out { opacity: 0; pointer-events: none; }
+      html[data-splash="full"] #splash { --pl-t0: 0ms; }
+      .pl { --pi: #1e3a7a; --pg: #9a6f12; display: grid; justify-items: center; gap: 10px; color: #1a1712; opacity: 0; animation: pl-show 1ms var(--pl-t0, 250ms) forwards; }
+      html.dark .pl { --pi: #8eabff; --pg: #e0b04a; color: #ecebe8; }
+      .pl svg { width: 88px; height: 88px; overflow: visible; }
+      .pl svg * { transform-box: view-box; }
+      .pl-wing { display: none; }
+      /* The flight, timed from --pl-t0 (when the logo becomes visible). */
+      #splash .pl-std { opacity: 0; animation: pl-fade 260ms var(--pl-t0, 250ms) ease-out forwards, pl-perch 240ms calc(var(--pl-t0, 250ms) + 930ms) ease-out; }
+      #splash .pl-bird { opacity: 0; transform-origin: 30px 42px; animation: pl-fly 1100ms calc(var(--pl-t0, 250ms) + 80ms) cubic-bezier(.25,.6,.25,1) forwards; }
+      #splash .pl-wing { display: inline; opacity: 0; transform-origin: 24px 26px; animation: pl-flap 190ms calc(var(--pl-t0, 250ms) + 80ms) ease-in-out 5, pl-fold 1100ms calc(var(--pl-t0, 250ms) + 80ms) forwards; }
+      #splash .pl-legs { transform-origin: 30px 33.5px; animation: pl-legs 1100ms calc(var(--pl-t0, 250ms) + 80ms) forwards; }
+      #splash .pl-word { opacity: 0; animation: pl-fade 300ms calc(var(--pl-t0, 250ms) + 1000ms) forwards; }
+      /* Once perched (and in LogoLoader) the ibis bobs its head while you wait. */
+      .pl-head { transform-origin: 37px 23px; animation: pl-bob 1700ms calc(var(--pl-t0, 250ms) + 1250ms) ease-in-out infinite; }
+      @keyframes pl-show { to { opacity: 1; } }
+      @keyframes pl-fade { to { opacity: 1; } }
+      @keyframes pl-perch { 40% { transform: translateY(1.3px); } }
+      @keyframes pl-fly { 0% { opacity: 0; transform: translate(-52px, -34px) rotate(-16deg); } 14% { opacity: 1; } 55% { transform: translate(-14px, -13px) rotate(-7deg); } 84% { transform: translate(0, 1.4px) rotate(1.5deg); } 100% { opacity: 1; transform: none; } }
+      @keyframes pl-flap { 50% { transform: scaleY(-.55); } }
+      @keyframes pl-fold { 0%, 72% { opacity: 1; } 92%, 100% { opacity: 0; } }
+      @keyframes pl-legs { 0%, 62% { transform: scaleY(.3); } 86%, 100% { transform: none; } }
+      @keyframes pl-bob { 0%, 60%, 100% { transform: none; } 30% { transform: rotate(7deg); } }
+      /* Reduce motion: a still logo that simply appears, and no waiting for it. */
+      @media (prefers-reduced-motion: reduce) {
+        .pl-std, .pl-bird, .pl-legs, .pl-head, .pl-word, #splash .pl-std, #splash .pl-bird, #splash .pl-legs, #splash .pl-word { animation: none; transform: none; opacity: 1; }
+        #splash .pl-wing { display: none; }
+      }
+    </style>
   </head>
   <body class="bg-background text-foreground">
+    <div id="splash" aria-hidden="true">
+      <div class="pl">
+        <svg viewBox="0 0 64 64">
+          <g class="pl-std" fill="var(--pg)">
+            <rect x="12" y="42" width="38" height="3.6" rx="1.8" />
+            <rect x="29.2" y="44" width="3.6" height="18" rx="1.8" />
+            <path d="M18 45.4H29.4V54C24.4 53.6 19.8 50.6 18 45.4Z" />
+          </g>
+          <g class="pl-bird">
+            <path class="pl-wing" fill="var(--pi)" opacity=".9" d="M22 27C19 19 13 11 3 8C9 14 12 21 15 30Z" />
+            <path fill="var(--pi)" d="M8.5 39.5C10.8 33.6 15.4 25.4 24.2 21.4C30.6 18.5 36.2 19 38.8 22.6C40.8 25.9 38.6 31.2 32 33.6C27.6 35.2 22.6 35 18.6 35.9C14.8 36.8 11.4 38.2 8.5 39.5Z" />
+            <path class="pl-legs" fill="none" stroke="var(--pi)" stroke-width="2.4" stroke-linecap="round" d="M27.6 34L25.6 42M32.4 33L34.2 42" />
+            <g class="pl-head">
+              <path fill="none" stroke="var(--pi)" stroke-width="3.8" stroke-linecap="round" d="M36.4 22.6C39.8 18.6 38.4 13.8 41.6 10.8" />
+              <circle fill="var(--pi)" cx="42.4" cy="10.4" r="3.4" />
+              <path fill="none" stroke="var(--pi)" stroke-width="2.4" stroke-linecap="round" d="M44.8 10C50.8 10.2 55.2 15.6 57 24.2" />
+              <circle cx="43.1" cy="9.8" r="1.05" fill="var(--pg)" />
+            </g>
+          </g>
+        </svg>
+        <span class="pl-word">Papyrus</span>
+      </div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -4,10 +4,13 @@
  *
  * The picture is stored as a Blob (raw file data). To show it we ask the
  * browser for a temporary address (`URL.createObjectURL`) and hand that to
- * an <img>. Those addresses hold on to memory until released, so we
- * release it when the cover leaves the screen.
+ * an <img>. The address is kept for each book while the app is open, so
+ * coming back to the library draws the real cover straight away (the cover
+ * needs to be there at once for the page-to-cover morph). It's released
+ * when the book is removed or its cover changes.
  */
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { coverUrl } from '../lib/coverUrls'
 
 // Gradients built around the brand: lapis and gold, plus a few calm
 // neighbours so a shelf of books doesn't look identical.
@@ -33,22 +36,10 @@ export function BookCover({
   image?: Blob
   className?: string
 }) {
-  const [url, setUrl] = useState<string | null>(null)
-  const [broken, setBroken] = useState(false)
-
-  useEffect(() => {
-    if (!image) return
-    const objectUrl = URL.createObjectURL(image)
-    // The object URL is outside React (the browser owns it), so an effect is
-    // the right place: make it, show it, and release it on the way out.
-    // oxlint-disable-next-line react/set-state-in-effect
-    setUrl(objectUrl)
-    setBroken(false)
-    return () => {
-      URL.revokeObjectURL(objectUrl)
-      setUrl(null)
-    }
-  }, [image])
+  const url = image ? coverUrl(id, image) : null
+  // Which address failed to load, if any, so a new picture gets a fresh try.
+  const [brokenUrl, setBrokenUrl] = useState<string | null>(null)
+  const broken = url !== null && url === brokenUrl
 
   if (url && !broken) {
     return (
@@ -57,9 +48,7 @@ export function BookCover({
           src={url}
           alt=""
           className="size-full object-cover"
-          loading="lazy"
-          decoding="async"
-          onError={() => setBroken(true)}
+          onError={() => setBrokenUrl(url)}
         />
         {/* A soft line down the left edge, like a book's spine. */}
         <div aria-hidden className="absolute inset-y-0 left-0 w-1.5 bg-black/15" />

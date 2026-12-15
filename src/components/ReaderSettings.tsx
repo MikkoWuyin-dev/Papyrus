@@ -328,7 +328,7 @@ function Choice({ selected, onSelect, label, className = '', style, children }: 
       aria-label={label}
       onClick={onSelect}
       style={style}
-      className={`flex items-center rounded-xl border px-3 transition-colors focus-visible:outline-2 focus-visible:outline-focus ${selected ? 'border-accent bg-accent-soft font-semibold text-accent-soft-foreground' : 'border-border bg-surface hover:bg-default'} ${className}`}
+      className={`press flex items-center rounded-xl border px-3 focus-visible:outline-2 focus-visible:outline-focus ${selected ? 'border-accent bg-accent-soft font-semibold text-accent-soft-foreground' : 'border-border bg-surface hover:bg-default'} ${className}`}
     >
       {children}
     </button>
@@ -355,10 +355,10 @@ function Swatch({ label, selected, background, tick, onSelect, children }: Swatc
       aria-label={label}
       title={label}
       onClick={onSelect}
-      className={`grid size-11 place-items-center rounded-full border border-black/10 shadow-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus dark:border-white/15 ${selected ? 'ring-2 ring-focus ring-offset-2 ring-offset-overlay' : ''}`}
+      className={`press grid size-11 place-items-center rounded-full border border-black/10 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus dark:border-white/15 ${selected ? 'ring-2 ring-focus ring-offset-2 ring-offset-overlay' : ''}`}
       style={{ background }}
     >
-      {selected ? <CheckIcon width={20} height={20} style={{ color: tick }} /> : children}
+      {selected ? <CheckIcon width={20} height={20} className="pop-in" style={{ color: tick }} /> : children}
     </button>
   )
 }
