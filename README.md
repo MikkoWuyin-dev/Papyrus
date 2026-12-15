@@ -1,6 +1,6 @@
 # Papyrus
 
-**Read your EPUBs anywhere, even offline.**
+**A calm place to read your EPUBs, online or off.**
 
 Papyrus is a calm, phone-first EPUB reader. Add a DRM-free book, read it one chapter at a
 time, and pick up where you left off. Your books stay on your device: nothing is uploaded
@@ -9,7 +9,7 @@ Thoth's ibis as the logo.
 
 **Live:** https://papyrus-reader.vercel.app
 
-![Papyrus link preview: the ibis logo and "A calm EPUB reader for your phone"](public/og-image.jpg)
+![Papyrus link preview: the ibis logo and "A calm place to read your EPUBs"](public/og-image.jpg)
 
 <table>
   <tr>
@@ -185,7 +185,7 @@ Papyrus is a Progressive Web App (set up in `vite.config.ts` with `vite-plugin-p
 When the link is shared, apps read the tags in the `<head>` of `index.html`:
 
 - **Title:** Papyrus
-- **Description:** Read your EPUBs anywhere, even offline.
+- **Description:** A calm place to read your EPUBs, online or off.
 - **Picture:** `public/og-image.jpg` (1200 × 630), served at
   https://papyrus-reader.vercel.app/og-image.jpg. It's a `.jpg` so the offline copy, which
   keeps only `.png` and `.svg` pictures, doesn't carry it.
