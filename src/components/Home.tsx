@@ -277,8 +277,8 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
             <section aria-labelledby="more-books">
               <div className="mb-3 flex items-center justify-between gap-3">
                 <h2 id="more-books" className="font-serif text-lg font-semibold">
-                  {current ? 'More books' : 'All books'}
-                  <span className="ml-2 font-sans text-sm font-medium text-muted tabular-nums">{rest.length}</span>
+                  {current ? 'More books' : 'All books'}{' '}
+                  <span className="ml-1 font-sans text-sm font-medium text-muted tabular-nums">{rest.length}</span>
                 </h2>
                 {/* List or grid. Your choice is remembered on this device (lib/libraryView.ts). */}
                 <ToggleButtonGroup
@@ -328,7 +328,7 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
                   ))}
                 </ul>
               ) : (
-                <ul className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-4 gap-y-6">
+                <ul className="grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4">
                   {rest.map(({ book, position, cover }, index) => (
                     <li
                       key={book.id}
