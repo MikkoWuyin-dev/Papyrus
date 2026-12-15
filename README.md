@@ -1,6 +1,6 @@
 # Papyrus
 
-A personal EPUB reader for the phone, built with [HeroUI](https://heroui.com) in baby blue and radiant gold.
+A personal EPUB reader for the phone, built with [HeroUI](https://heroui.com) in lapis and gold.
 Reads like Novel Phoenix.
 Your books stay on your device: nothing is uploaded anywhere.
 
@@ -71,7 +71,7 @@ Papyrus is a Progressive Web App (set up in `vite.config.ts` with `vite-plugin-p
   download in the background and wait for you to tap **Update**, so the page never reloads
   while you read.
 - Icons are `public/pwa-*.png`, `maskable-512x512.png` and `apple-touch-icon-180x180.png`,
-  made from `logo-dark.svg` on navy.
+  made from `logo-dark.svg` on a warm near-black tile (`#181613`).
 - The service worker only runs in a build (`npm run build && npm run preview`), not `npm run dev`.
 
 ## Books and git
@@ -93,12 +93,16 @@ They only download when you pick them.
 
 | Colour | Hex | Used for |
 | --- | --- | --- |
-| Baby blue | `#89CFF0` | Main brand colour: buttons, highlights, the ibis on dark |
-| Navy | `#0A2A43` | Text on baby blue, the ibis on light |
-| Blue ink | `#1C6E9E` | Blue text and focus rings on light backgrounds |
-| Radiant gold | `#FFC629` | Accents and icons on dark, the standard in the logo |
-| Gold (graphics) | `#B58000` | Gold icons and shapes on light backgrounds |
-| Gold ink | `#8C6400` | Gold text on light backgrounds |
+| Lapis | `#2F5BBF` | Buttons, links and focus rings on light pages (white text on it) |
+| Bright lapis | `#8EABFF` | Buttons, links and focus rings on dark pages |
+| Deep navy | `#0B1633` | Text on bright lapis |
+| Deep lapis | `#1E3A7A` | The ibis in the logo on light |
+| Gold | `#E0B04A` | Accents, icons and gold text on dark, the standard in the logo |
+| Gold (graphics) | `#9A6F12` | Gold icons and shapes on light backgrounds |
+| Gold ink | `#7A5800` | Gold text on light backgrounds |
+
+Surfaces are warm neutrals: `#F8F5EE` page and `#FFFDF8` cards in light, `#0E0D0B` page and
+`#181613` cards in dark. The brand colours only show up as accents.
 
 The logo is our own drawing of the Egyptian hieroglyph Gardiner **G26**, the sacred ibis on a
 standard, which stood for Thoth, the god of writing and knowledge.

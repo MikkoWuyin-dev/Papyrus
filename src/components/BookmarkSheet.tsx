@@ -20,9 +20,9 @@ interface Props {
 
 export function BookmarkSheet({ open, bookmarks, onPick, onDelete, onClose }: Props) {
   return (
-    <Drawer.Backdrop isOpen={open} onOpenChange={(isOpen) => !isOpen && onClose()} variant="blur">
+    <Drawer.Backdrop isOpen={open} onOpenChange={(isOpen) => !isOpen && onClose()} variant="opaque">
       <Drawer.Content placement="bottom">
-        <Drawer.Dialog aria-label="Bookmarks" className="mx-auto flex max-h-[85dvh] w-full max-w-xl flex-col">
+        <Drawer.Dialog aria-label="Bookmarks" className="glass-strong mx-auto flex max-h-[85dvh] w-full max-w-xl flex-col">
           <Drawer.Handle />
           <Drawer.CloseTrigger aria-label="Close bookmarks" />
           <Drawer.Header>

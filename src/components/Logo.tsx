@@ -6,8 +6,8 @@
  * the god of writing and knowledge.
  *
  * The colours come from CSS variables (--logo-ibis, --logo-gold in
- * index.css), so the same drawing turns navy + gold on light pages and baby
- * blue + radiant gold on dark ones. The same drawing lives as standalone
+ * index.css), so the same drawing turns deep lapis + gold on light pages and
+ * bright lapis + gold on dark ones. The same drawing lives as standalone
  * files in public/logo-light.svg, public/logo-dark.svg and public/favicon.svg.
  */
 import type { SVGProps } from 'react'

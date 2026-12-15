@@ -30,7 +30,7 @@ export function useTheme() {
     // The phone's status bar colour, matched to the page background.
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', theme === 'dark' ? '#0b141c' : '#f5f9fc')
+      ?.setAttribute('content', theme === 'dark' ? '#0e0d0b' : '#f8f5ee')
   }, [theme])
 
   const toggleTheme = useCallback(() => {

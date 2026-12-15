@@ -44,8 +44,8 @@ describe('readerCss', () => {
   })
 
   it('colours links with the accent, darker on light pages', () => {
-    expect(css({ accent: 'gold' }, 'light')).toContain('#7d5900')
-    expect(css({ accent: 'gold' }, 'dark')).toContain('#ffc629')
+    expect(css({ accent: 'gold' }, 'light')).toContain('#7a5800')
+    expect(css({ accent: 'gold' }, 'dark')).toContain('#e0b04a')
   })
   it('sets the first-line indent only when asked', () => {
     expect(css()).not.toContain('text-indent') // Book's own is the default

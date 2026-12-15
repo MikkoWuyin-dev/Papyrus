@@ -152,8 +152,8 @@ export function ReaderSettings({ theme, onLayoutSettled }: Props) {
               key={accent.id}
               label={accent.label}
               selected={settings.accent === accent.id}
-              background={accent.fill}
-              tick={accent.onFill}
+              background={theme === 'light' && 'fillLight' in accent ? accent.fillLight : accent.fill}
+              tick={theme === 'light' && 'onFillLight' in accent ? accent.onFillLight : accent.onFill}
               onSelect={() => set({ accent: accent.id })}
             />
           ))}

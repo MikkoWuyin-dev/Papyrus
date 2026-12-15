@@ -1,17 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <title>Papyrus</title>
   <!-- Papyrus favicon: the Thoth ibis on its standard (Gardiner sign G26).
-       Light browser theme: white tile. Dark browser theme: navy tile. -->
+       Light browser theme: white tile. Dark browser theme: warm near-black tile. -->
   <style>
-    .tile { fill: #FFFFFF; }
-    .ibis { fill: #0A2A43; }
-    .ibis-line { fill: none; stroke: #0A2A43; }
-    .gold { fill: #B58000; }
+    .tile { fill: #FFFDF8; }
+    .ibis { fill: #1E3A7A; }
+    .ibis-line { fill: none; stroke: #1E3A7A; }
+    .gold { fill: #9A6F12; }
     @media (prefers-color-scheme: dark) {
-      .tile { fill: #0A2A43; }
-      .ibis { fill: #89CFF0; }
-      .ibis-line { stroke: #89CFF0; }
-      .gold { fill: #FFC629; }
+      .tile { fill: #181613; }
+      .ibis { fill: #8EABFF; }
+      .ibis-line { stroke: #8EABFF; }
+      .gold { fill: #E0B04A; }
     }
   </style>
   <rect class="tile" width="64" height="64" rx="14"/>

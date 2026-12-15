@@ -11,83 +11,99 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Brand palette
+ * Brand palette: lapis + gold (Egyptian lapis lazuli and gold, for Thoth)
  * -------------
- * Baby blue  #89CFF0  main brand colour (buttons, highlights, the ibis on dark)
- * Navy       #0A2A43  text on baby blue, the ibis on light
- * Blue ink   #1C6E9E  blue TEXT on light backgrounds (baby blue is too pale to read there)
- * Radiant gold        #FFC629  accents, icons, the standard in the logo on dark
- * Gold (graphics)     #B58000  gold icons and shapes on light backgrounds
- * Gold ink            #8C6400  gold TEXT on light backgrounds
+ * Lapis          #2F5BBF  buttons, links and the focus ring on light pages (white text on it)
+ * Bright lapis   #8EABFF  the same on dark pages (deep navy #0B1633 text on it)
+ * Deep lapis     #1E3A7A  the ibis in the logo on light pages
+ * Gold           #E0B04A  accents, icons and gold text on dark pages
+ * Gold (graphics)#9A6F12  gold icons and shapes on light pages
+ * Gold ink       #7A5800  gold TEXT on light pages
+ *
+ * Surfaces are warm neutrals (papyrus white, warm near-black); the brand
+ * colours only show up as accents.
  *
  * HeroUI reads its colours from CSS variables (--accent, --background, …).
- * We set those to the brand palette below, once for light and once for dark.
+ * We set those below, once for light and once for dark.
  * Hover and "soft" shades are worked out by HeroUI from these.
  */
 @layer theme {
   /* The same in both themes */
   :root {
-    --brand-blue: #89cff0;
-    --brand-navy: #0a2a43;
-    --brand-gold: #ffc629;
-
-    --accent: var(--brand-blue);
-    --accent-foreground: var(--brand-navy);
+    --brand-lapis: #2f5bbf;
+    --brand-lapis-bright: #8eabff;
+    --brand-lapis-deep: #1e3a7a;
+    --brand-navy: #0b1633;
+    --brand-gold: #e0b04a;
     --radius: 0.75rem;
   }
 
+  /* Light theme: warm papyrus-white surfaces. */
   :root,
   .light,
   [data-theme="light"] {
-    --background: #f5f9fc;
-    --foreground: #13202b;
-    --surface: #ffffff;
-    --surface-secondary: #eef5fa;
-    --surface-tertiary: #e4eef6;
-    --overlay: #ffffff;
-    --muted: #5b6b78;
-    --default: #e6f1f8;
-    --default-foreground: #13202b;
-    --field-background: #ffffff;
-    --border: #d9e5ee;
-    --separator: #e3ecf3;
+    --background: #f8f5ee;
+    --foreground: #1a1712;
+    --surface: #fffdf8;
+    --surface-secondary: #f3efe6;
+    --surface-tertiary: #eae5da;
+    --overlay: #fffdf8;
+    --muted: #645d52;
+    --default: #eee9df;
+    --default-foreground: #1a1712;
+    --field-background: #fffdf8;
+    --border: #e0d9cc;
+    --separator: #e9e3d8;
 
-    /* Baby blue fails contrast as text or a focus ring on white, so use the deeper ink. */
-    --accent-soft-foreground: #1c6e9e;
-    --focus: #1c6e9e;
-    --link: #1c6e9e;
+    --accent: var(--brand-lapis);
+    --accent-foreground: #ffffff;
+    --accent-soft-foreground: var(--brand-lapis);
+    --focus: var(--brand-lapis);
+    --link: var(--brand-lapis);
 
-    --blue-ink: #1c6e9e;
-    --gold-graphic: #b58000;
-    --gold-ink: #8c6400;
-    --logo-ibis: var(--brand-navy);
+    --blue-ink: var(--brand-lapis);
+    --gold-graphic: #9a6f12;
+    --gold-ink: #7a5800;
+    --logo-ibis: var(--brand-lapis-deep);
     --logo-gold: var(--gold-graphic);
+
+    /* Liquid glass (see .glass below) */
+    --glass-edge: rgb(26 23 18 / 0.08);
+    --glass-shine: rgb(255 253 248 / 0.9);
+    --glass-shadow: 0 10px 30px -14px rgb(26 23 18 / 0.28);
   }
 
+  /* Dark theme: warm near-black surfaces. */
   .dark,
   [data-theme="dark"] {
-    --background: #0b141c;
-    --foreground: #eaf2f8;
-    --surface: #132231;
-    --surface-secondary: #182a3b;
-    --surface-tertiary: #1d3246;
-    --overlay: #172a3b;
-    --muted: #93a4b3;
-    --default: #1d3246;
-    --default-foreground: #eaf2f8;
-    --field-background: #132231;
-    --border: #243a4f;
-    --separator: #1f3346;
+    --background: #0e0d0b;
+    --foreground: #ede8df;
+    --surface: #181613;
+    --surface-secondary: #1d1b17;
+    --surface-tertiary: #25221d;
+    --overlay: #1b1915;
+    --muted: #a39c90;
+    --default: #25221d;
+    --default-foreground: #ede8df;
+    --field-background: #181613;
+    --border: #2f2b25;
+    --separator: #26231e;
 
-    --accent-soft-foreground: var(--brand-blue);
-    --focus: var(--brand-blue);
-    --link: var(--brand-blue);
+    --accent: var(--brand-lapis-bright);
+    --accent-foreground: var(--brand-navy);
+    --accent-soft-foreground: var(--brand-lapis-bright);
+    --focus: var(--brand-lapis-bright);
+    --link: var(--brand-lapis-bright);
 
-    --blue-ink: var(--brand-blue);
+    --blue-ink: var(--brand-lapis-bright);
     --gold-graphic: var(--brand-gold);
     --gold-ink: var(--brand-gold);
-    --logo-ibis: var(--brand-blue);
+    --logo-ibis: var(--brand-lapis-bright);
     --logo-gold: var(--brand-gold);
+
+    --glass-edge: rgb(255 255 255 / 0.09);
+    --glass-shine: rgb(255 255 255 / 0.07);
+    --glass-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.6);
   }
 }
 
@@ -166,5 +182,58 @@ body {
   }
   .dock-panel[data-open="false"] {
     transform: none !important;
+  }
+}
+
+/*
+ * Liquid glass, for the app's controls only: the floating pill, its menu,
+ * the auto scroll bar, small floating buttons, sheets and dialogs. Never
+ * behind the book's text itself, where it would make reading harder.
+ *
+ * .glass         small controls whose text is all full-strength colour.
+ * .glass-strong  big panels that also hold grey (muted) text: less see-
+ *                through, so that text stays readable over anything.
+ * .glass-flat    the tint and edge without the blur, for things with
+ *                nothing moving behind them (the top bar, the end-of-
+ *                chapter card). Blur there would cost battery and show
+ *                nothing.
+ *
+ * The blur is kept small (14px) because it's expensive on mid-range
+ * Android phones. Without blur support, or with "reduce transparency"
+ * on, everything falls back to a solid panel.
+ */
+.glass,
+.glass-strong,
+.glass-flat {
+  background-color: color-mix(in srgb, var(--overlay) var(--glass-tint, 78%), transparent);
+  border: 1px solid var(--glass-edge);
+  box-shadow:
+    inset 0 1px 0 var(--glass-shine),
+    var(--glass-shadow);
+}
+.glass,
+.glass-strong {
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+}
+.glass-strong {
+  --glass-tint: 90%;
+}
+.glass-flat {
+  --glass-tint: 86%;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass,
+  .glass-strong {
+    background-color: var(--overlay);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass-strong,
+  .glass-flat {
+    background-color: var(--overlay);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
