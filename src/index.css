@@ -115,6 +115,20 @@ body {
 }
 
 /*
+ * Browser bits in Papyrus colours instead of the browser's defaults:
+ * selected text, the typing cursor and native checkboxes/radios.
+ * (Text selected inside a book is coloured by lib/readerTheme.ts.)
+ */
+:root {
+  accent-color: var(--accent);
+  caret-color: var(--focus);
+}
+::selection {
+  background-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  color: inherit;
+}
+
+/*
  * The book's iframe must use the same colour-scheme as the page inside it,
  * or browsers paint it solid white (the dreaded white flash in dark mode).
  * Book pages don't declare one, so we pin the iframe to "light" and let our
