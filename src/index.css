@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+/* `dark:` styles apply when <html> has the "dark" class (see theme.ts). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* Apple Books' orange */
+  --color-accent: #f08a00;
+  /* ui-serif is "New York" on Apple devices, like Apple Books' titles */
+  --font-serif: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
+  --font-sans: system-ui, -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: #ffffff;
+  color: #1d1d1f;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+html.dark body {
+  background: #121212;
+  color: #f2f2f7;
+}
+
+/*
+ * The book's iframe must use the same colour-scheme as the page inside it,
+ * or browsers paint it solid white (the dreaded white flash in dark mode).
+ * Book pages don't declare one, so we pin the iframe to "light" and let our
+ * injected theme do the colouring.
+ */
+.reader-viewer iframe {
+  color-scheme: light;
+  background: transparent;
+}
