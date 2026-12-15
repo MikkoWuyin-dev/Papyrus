@@ -86,3 +86,17 @@ export const TrashIcon = (p: IconProps) => (
     <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
   </svg>
 )
+
+export const CheckIcon = (p: IconProps) => (
+  <svg {...base} strokeWidth={2.4} {...p}>
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </svg>
+)
+
+/** "Aa": text settings. */
+export const TextSettingsIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M3 18l5-12 5 12M4.7 14h6.6" />
+    <path d="M20.5 18v-5.2a2.8 2.8 0 0 0-5.3-1.2M20.5 15.3c-.6-.5-1.5-.8-2.5-.8-1.7 0-3 .9-3 2s1.3 1.9 3 1.7c1.3-.1 2.5-1 2.5-2.9" />
+  </svg>
+)
