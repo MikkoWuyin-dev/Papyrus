@@ -2,16 +2,16 @@
  * The top of the app: decides which screen to show.
  * Home lists your books; Reader shows one. See route.ts for how.
  */
-import { Button } from '@heroui/react'
 import { useEffect, useState } from 'react'
 import { AppUpdates } from './components/AppUpdates'
 import { Home } from './components/Home'
 import { Reader } from './components/Reader'
+import { ScreenNotice } from './components/ScreenNotice'
 import { fontCache } from './lib/fontCache'
 import { hideSplash } from './lib/splash'
 import type { ReaderTheme } from './lib/readerTheme'
 import { store, type BookRecord, type ReadingPosition } from './lib/storage'
-import { goHome, useRoute } from './route'
+import { useRoute } from './route'
 import { useAppAccent, useTheme } from './theme'
 
 export default function App() {
@@ -70,13 +70,8 @@ function ReaderScreen({ bookId, theme, onToggleTheme }: { bookId: string; theme:
   if (loaded.state === 'loading') return <div className="book-page min-h-dvh bg-background" />
   if (loaded.state === 'missing') {
     return (
-      <div className="book-page grid min-h-dvh place-items-center bg-background p-8 text-center">
-        <div>
-          <p className="font-serif text-lg font-semibold">This book isn’t on this device anymore.</p>
-          <Button variant="primary" onPress={goHome} className="mt-4">
-            Back to your library
-          </Button>
-        </div>
+      <div className="book-page grid min-h-dvh place-items-center bg-background p-8">
+        <ScreenNotice message="This book isn’t on this device anymore." />
       </div>
     )
   }

@@ -66,6 +66,7 @@ import { ChapterSheet } from './ChapterSheet'
 import { ArrowUpIcon, ChevronLeft, ChevronRight } from './icons'
 import { LogoLoader } from './LogoLoader'
 import { ReaderDock } from './ReaderDock'
+import { ScreenNotice } from './ScreenNotice'
 
 /** A TOC chapter we've matched to a file in the book. */
 export interface ReaderChapter extends Chapter {
@@ -716,13 +717,8 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
           </div>
         )}
         {status === 'error' && (
-          <div className="absolute inset-0 grid place-items-center p-8 text-center">
-            <div>
-              <p className="font-serif text-lg font-semibold">Papyrus couldn’t open this book.</p>
-              <Button variant="primary" onPress={goHome} className="mt-4">
-                Back to your library
-              </Button>
-            </div>
+          <div className="absolute inset-0 grid place-items-center p-8">
+            <ScreenNotice message="Papyrus couldn’t open this book." />
           </div>
         )}
 
