@@ -1,11 +1,14 @@
 /**
- * The home screen: your library, newest first, each book with Continue reading.
+ * The home screen: your library, most recently read first. Each book shows
+ * its cover, where you are (chapter and percent, with a thin progress
+ * line) and a Continue reading button that opens it at your saved spot.
  * Built from HeroUI pieces: Button, Card, Alert and AlertDialog.
  */
 import { Alert, AlertDialog, Button, Card } from '@heroui/react'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { bookIdFor } from '../lib/bookId'
-import { readBookInfo } from '../lib/epub'
+import { readBookInfo, readCover } from '../lib/epub'
+import { formatPercent } from '../lib/progress'
 import type { ReaderTheme } from '../lib/readerTheme'
 import { requestPersistentStorage, store, type BookRecord, type ReadingPosition } from '../lib/storage'
 import { openBook } from '../route'
@@ -16,11 +19,36 @@ import { Logo } from './Logo'
 interface Entry {
   book: BookRecord
   position?: ReadingPosition
+  cover?: Blob
 }
 
 async function loadEntries(): Promise<Entry[]> {
   const books = await store.listBooks()
-  return Promise.all(books.map(async (book) => ({ book, position: await store.getPosition(book.id) })))
+  return Promise.all(
+    books.map(async (book) => {
+      const [position, cover] = await Promise.all([store.getPosition(book.id), store.getCover(book.id)])
+      return { book, position, cover }
+    }),
+  )
+}
+
+/**
+ * Books added by Version 1 have no cover saved yet. Look inside each of
+ * those files once, one book at a time so a big library doesn't freeze
+ * the phone, and tell the screen about each cover as it's found.
+ */
+async function fillMissingCovers(entries: Entry[], onFound: (id: string, cover: Blob) => void, isAlive: () => boolean) {
+  for (const { book } of entries) {
+    if (book.coverChecked || !isAlive()) continue
+    const data = await store.getBookFile(book.id)
+    const cover = data ? await readCover(data) : undefined
+    if (!isAlive()) return
+    if (cover) {
+      await store.saveCover(book.id, cover)
+      onFound(book.id, cover)
+    }
+    await store.updateBook(book.id, { coverChecked: true })
+  }
 }
 
 export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleTheme: () => void }) {
@@ -33,7 +61,15 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
 
   useEffect(() => {
     let alive = true
-    void loadEntries().then((list) => alive && setEntries(list))
+    void loadEntries().then((list) => {
+      if (!alive) return
+      setEntries(list)
+      void fillMissingCovers(
+        list,
+        (id, cover) => setEntries((current) => current?.map((e) => (e.book.id === id ? { ...e, cover } : e)) ?? null),
+        () => alive,
+      )
+    })
     return () => {
       alive = false
     }
@@ -54,7 +90,8 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
         return
       }
       const id = await bookIdFor(data)
-      await store.addBook({ id, title: info.title, author: info.author }, data)
+      await store.addBook({ id, title: info.title, author: info.author, coverChecked: true }, data)
+      if (info.cover) await store.saveCover(id, info.cover)
       void requestPersistentStorage()
       openBook(id)
     } catch (err) {
@@ -130,7 +167,7 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
       )}
 
       <ul className="space-y-4">
-        {entries?.map(({ book, position }) => (
+        {entries?.map(({ book, position, cover }) => (
           <li key={book.id}>
             <Card className="flex-row gap-4 p-3">
               <button
@@ -139,14 +176,12 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
                 className="w-20 shrink-0 rounded-md active:opacity-80"
                 aria-label={`Open ${book.title}`}
               >
-                <BookCover id={book.id} title={book.title} />
+                <BookCover id={book.id} title={book.title} image={cover} />
               </button>
               <div className="flex min-w-0 flex-1 flex-col py-1">
                 <p className="line-clamp-2 font-serif text-lg leading-snug font-semibold">{book.title}</p>
                 {book.author && <p className="mt-0.5 truncate text-sm text-muted">{book.author}</p>}
-                <p className="mt-2 truncate text-xs font-medium text-gold-ink">
-                  {position?.chapterLabel ? position.chapterLabel : position ? 'Started' : 'New'}
-                </p>
+                <ReadingProgress position={position} />
                 <div className="mt-auto flex items-center gap-2 pt-3">
                   <Button size="sm" variant="primary" onPress={() => openBook(book.id)}>
                     {position ? 'Continue reading' : 'Start reading'}
@@ -193,6 +228,32 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
           </AlertDialog.Dialog>
         </AlertDialog.Container>
       </AlertDialog.Backdrop>
+    </div>
+  )
+}
+
+/** "Chapter 12 · 34%" and a thin line that fills as you read. */
+function ReadingProgress({ position }: { position?: ReadingPosition }) {
+  const label = position?.chapterLabel ?? (position ? 'Started' : 'New')
+  const progress = position?.progress
+  return (
+    <div className="mt-2">
+      <p className="flex gap-1.5 text-xs font-medium text-gold-ink">
+        <span className="truncate">{label}</span>
+        {progress !== undefined && <span className="shrink-0 tabular-nums">· {formatPercent(progress)}</span>}
+      </p>
+      {progress !== undefined && (
+        <div
+          role="progressbar"
+          aria-label="Progress through the book"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progress * 100)}
+          className="mt-1.5 h-1 overflow-hidden rounded-full bg-default"
+        >
+          <div className="h-full rounded-full bg-accent" style={{ width: `${progress * 100}%` }} />
+        </div>
+      )}
     </div>
   )
 }

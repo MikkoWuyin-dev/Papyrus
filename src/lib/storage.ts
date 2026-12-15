@@ -2,11 +2,16 @@
  * Where Papyrus keeps things on your device, using IndexedDB
  * (the browser's built-in database) through the small `idb` helper.
  *
- * Analogy: a filing cabinet with three drawers.
+ * Analogy: a filing cabinet with five drawers.
  * - `books`: a card per book (title, author, when you last opened it).
  * - `files`: the EPUB files themselves. Kept apart from the cards so the
  *   home screen can list your books without loading megabytes of data.
- * - `positions`: a bookmark per book, the spot where you stopped.
+ * - `positions`: a bookmark per book, the spot where you stopped (and how
+ *   far through the book that is).
+ * - `covers`: each book's cover picture, cut out of the EPUB once.
+ * - `locations`: the engine's "measuring tape" for a book (see
+ *   Reader.tsx). Measuring a big book takes a few seconds, so we keep the
+ *   result and only measure once.
  *
  * Nothing here leaves your device.
  */
@@ -18,6 +23,12 @@ export interface BookRecord {
   author: string
   addedAt: number
   lastOpenedAt: number
+  /**
+   * True once we've looked for a cover picture in the file (found or not).
+   * Books added by Version 1 don't have it, so the library looks for their
+   * covers once, the first time it shows them.
+   */
+  coverChecked?: boolean
 }
 
 export interface ReadingPosition {
@@ -27,13 +38,25 @@ export interface ReadingPosition {
   /** File inside the book that was on screen. */
   href: string
   chapterLabel?: string
+  /** How far through the whole book, from 0 to 1. Missing until the book has been measured. */
+  progress?: number
   updatedAt: number
+}
+
+export interface SavedLocations {
+  bookId: string
+  /** The engine's list of measured spots, as JSON text (from `book.locations.save()`). */
+  data: string
+  /** How many characters apart the spots are. If we change it, old measurements are redone. */
+  chars: number
 }
 
 interface PapyrusDB extends DBSchema {
   books: { key: string; value: BookRecord }
   files: { key: string; value: { id: string; data: ArrayBuffer } }
   positions: { key: string; value: ReadingPosition }
+  covers: { key: string; value: { id: string; image: Blob } }
+  locations: { key: string; value: SavedLocations }
 }
 
 export type Store = ReturnType<typeof createStore>
@@ -41,11 +64,20 @@ export type Store = ReturnType<typeof createStore>
 export function createStore(dbName = 'papyrus') {
   let dbPromise: Promise<IDBPDatabase<PapyrusDB>> | null = null
   const db = () =>
-    (dbPromise ??= openDB<PapyrusDB>(dbName, 1, {
-      upgrade(database) {
-        database.createObjectStore('books', { keyPath: 'id' })
-        database.createObjectStore('files', { keyPath: 'id' })
-        database.createObjectStore('positions', { keyPath: 'bookId' })
+    (dbPromise ??= openDB<PapyrusDB>(dbName, 2, {
+      // Runs when the database is new or older than this code. `oldVersion`
+      // says what's already there, so books saved by Version 1 are kept and
+      // only the new drawers are added.
+      upgrade(database, oldVersion) {
+        if (oldVersion < 1) {
+          database.createObjectStore('books', { keyPath: 'id' })
+          database.createObjectStore('files', { keyPath: 'id' })
+          database.createObjectStore('positions', { keyPath: 'bookId' })
+        }
+        if (oldVersion < 2) {
+          database.createObjectStore('covers', { keyPath: 'id' })
+          database.createObjectStore('locations', { keyPath: 'bookId' })
+        }
       },
     }))
 
@@ -89,15 +121,28 @@ export function createStore(dbName = 'papyrus') {
       if (current) await d.put('books', { ...current, ...changes })
     },
 
+    /** Delete a book and everything saved about it. */
     async removeBook(id: string) {
       const d = await db()
-      const tx = d.transaction(['books', 'files', 'positions'], 'readwrite')
-      await Promise.all([
-        tx.objectStore('books').delete(id),
-        tx.objectStore('files').delete(id),
-        tx.objectStore('positions').delete(id),
-        tx.done,
-      ])
+      const stores = ['books', 'files', 'positions', 'covers', 'locations'] as const
+      const tx = d.transaction(stores, 'readwrite')
+      await Promise.all([...stores.map((name) => tx.objectStore(name).delete(id)), tx.done])
+    },
+
+    async saveCover(id: string, image: Blob) {
+      await (await db()).put('covers', { id, image })
+    },
+
+    async getCover(id: string): Promise<Blob | undefined> {
+      return (await (await db()).get('covers', id))?.image
+    },
+
+    async saveLocations(locations: SavedLocations) {
+      await (await db()).put('locations', locations)
+    },
+
+    async getLocations(bookId: string) {
+      return (await db()).get('locations', bookId)
     },
 
     async savePosition(position: ReadingPosition) {
