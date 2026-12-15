@@ -123,6 +123,8 @@ export interface ReadingSettings {
   showBackToTop: boolean
   /** Scroll to the end of a chapter and the next one opens by itself after a short countdown. */
   autoNextChapter: boolean
+  /** Auto scroll speed, 1 (slow) to 10 (fast). See lib/autoScroll.ts for the pixels per second. */
+  autoScrollSpeed: number
 }
 
 /** Ranges for the sliders: [smallest, largest, step]. */
@@ -130,6 +132,7 @@ export const RANGES = {
   textSize: [14, 40, 1],
   lineHeight: [1.2, 2.4, 0.1],
   paragraphSpacing: [0, 40, 2],
+  autoScrollSpeed: [1, 10, 1],
 } as const
 
 export const DEFAULT_SETTINGS: ReadingSettings = {
@@ -150,6 +153,7 @@ export const DEFAULT_SETTINGS: ReadingSettings = {
   showBackToTop: true,
   // Off by default: a chapter changing by itself would surprise you the first time.
   autoNextChapter: false,
+  autoScrollSpeed: 3,
 }
 
 const ALIGNS: readonly TextAlign[] = ['book', 'left', 'justify']
@@ -190,6 +194,7 @@ export function sanitizeSettings(raw: unknown): ReadingSettings {
     showProgressBar: bool(r.showProgressBar, d.showProgressBar),
     showBackToTop: bool(r.showBackToTop, d.showBackToTop),
     autoNextChapter: bool(r.autoNextChapter, d.autoNextChapter),
+    autoScrollSpeed: snap(r.autoScrollSpeed, RANGES.autoScrollSpeed, d.autoScrollSpeed),
   }
 }
 

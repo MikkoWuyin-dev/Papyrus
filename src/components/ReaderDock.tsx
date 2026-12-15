@@ -23,9 +23,10 @@
  * change behind the panel while you adjust it.
  */
 import { Button } from '@heroui/react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { ReaderTheme } from '../lib/readerTheme'
 import {
+  AutoScrollIcon,
   BookmarkIcon,
   BookmarkPlusIcon,
   CheckIcon,
@@ -59,6 +60,9 @@ interface Props {
   /** Save the spot on screen. "exists" means it was already bookmarked. */
   onAddBookmark: () => Promise<'added' | 'exists' | 'failed'>
   onShowBookmarks: () => void
+  onStartAutoScroll: () => void
+  /** Shown just above the pill while the menu is closed (the auto scroll controls). */
+  aboveDock?: ReactNode
 }
 
 export function ReaderDock({
@@ -76,6 +80,8 @@ export function ReaderDock({
   bookmarkCount,
   onAddBookmark,
   onShowBookmarks,
+  onStartAutoScroll,
+  aboveDock,
 }: Props) {
   const menuButton = useRef<HTMLButtonElement>(null)
   const firstItem = useRef<HTMLButtonElement>(null)
@@ -215,6 +221,14 @@ export function ReaderDock({
             }}
           />
           <MenuItem
+            icon={<AutoScrollIcon />}
+            label="Auto scroll"
+            onPress={() => {
+              onOpenChange(false)
+              onStartAutoScroll()
+            }}
+          />
+          <MenuItem
             icon={<TextSettingsIcon />}
             label="Reading settings"
             detail={<ChevronRight width={18} height={18} />}
@@ -236,6 +250,8 @@ export function ReaderDock({
             </>
           )}
         </section>
+
+        {!open && aboveDock}
 
         {/* The floating pill */}
         <div className="pointer-events-auto flex items-center rounded-full border border-border bg-overlay/95 p-1 text-overlay-foreground shadow-overlay backdrop-blur-xl">

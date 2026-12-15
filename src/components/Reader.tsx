@@ -31,6 +31,9 @@
  * - A back-to-top button once you've scrolled down a chapter.
  * - Auto next chapter (lib/autoNext.ts): reach the end and the next chapter
  *   opens after a 3-second countdown shown on the end-of-chapter card.
+ * - Auto scroll (lib/autoScroll.ts): the page moves by itself. Touching the
+ *   page, or opening a menu or sheet, pauses it. While it runs we ask the
+ *   phone to keep the screen on (the Screen Wake Lock API).
  */
 import { Button, Card, Spinner } from '@heroui/react'
 import ePub, { EpubCFI, type Book, type Location, type Rendition } from '@likecoin/epub-ts'
@@ -38,13 +41,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { excerptAt, inBookOrder, newBookmarkId } from '../lib/bookmarks'
 import { createAutoNext, type AutoNext } from '../lib/autoNext'
+import { createAutoScroller, MAX_SPEED, MIN_SPEED, type AutoScroller, type AutoScrollState, type PauseReason } from '../lib/autoScroll'
 import { createPositionSaver } from '../lib/positionSaver'
 import { estimateProgress, formatPercent, LOCATION_CHARS, scrollFraction } from '../lib/progress'
 import { applyReaderCss, readerCss, type ReaderTheme } from '../lib/readerTheme'
-import { backgroundFor, useReadingSettings } from '../lib/settings'
+import { backgroundFor, settingsStore, useReadingSettings } from '../lib/settings'
 import { store, type Bookmark, type BookRecord, type ReadingPosition } from '../lib/storage'
 import { chapterForSpineIndex, flattenToc, matchSpineHref, type Chapter } from '../lib/toc'
 import { goHome } from '../route'
+import { AutoScrollBar } from './AutoScrollBar'
 import { BookmarkSheet } from './BookmarkSheet'
 import { ChapterSheet } from './ChapterSheet'
 import { ArrowUpIcon, ChevronLeft, ChevronRight } from './icons'
@@ -101,6 +106,8 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
   const [menuOpen, setMenuOpen] = useState(false)
   const [bookmarks, setBookmarks] = useState<Bookmark[]>([])
   const [bookmarksOpen, setBookmarksOpen] = useState(false)
+  const autoScroll = useRef<AutoScroller | null>(null)
+  const [scrollState, setScrollState] = useState<{ state: AutoScrollState; reason?: PauseReason }>({ state: 'off' })
   /** How far through the book, 0 to 1. */
   const [progress, setProgress] = useState<number | undefined>(initialPosition?.progress)
   /** True once the whole book has been measured, so `progress` is exact rather than an estimate. */
@@ -175,6 +182,9 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
       const html = contents.document.documentElement
       const language = epub.packaging?.metadata?.language
       if (!html.lang && language) html.lang = language
+      for (const type of ['touchstart', 'pointerdown', 'wheel'] as const) {
+        contents.document.addEventListener(type, interrupt, { passive: true })
+      }
     })
 
     const saver = createPositionSaver<ReadingPosition>((p) => store.savePosition(p), {
@@ -191,6 +201,17 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
       },
     })
     autoNext.current = auto
+
+    // Auto scroll moves the engine's scroll box.
+    const scrolling = createAutoScroller({
+      getScroller: () => scroller,
+      onState: (state, reason) => alive && setScrollState({ state, reason }),
+    })
+    scrolling.setSpeed(settingsStore.get().autoScrollSpeed)
+    autoScroll.current = scrolling
+    // Your finger on the page stops it at once. Touches on the text happen
+    // inside the book's iframe, so we listen there too (below).
+    const interrupt = () => scrolling.pause('touch')
 
     // Where are we in the chapter? At the top shows the "previous chapter"
     // pill; further down shows back-to-top; the end can start auto next.
@@ -217,10 +238,14 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
       if (!scroller) {
         scroller = mount.querySelector<HTMLElement>('.epub-container')
         scroller?.addEventListener('scroll', measure, { passive: true })
+        for (const type of ['touchstart', 'pointerdown', 'wheel'] as const) {
+          scroller?.addEventListener(type, interrupt, { passive: true })
+        }
         if (engine.current) engine.current.scroller = scroller ?? undefined
       }
       placeChapterEnd()
       auto.chapterShown() // a new chapter: auto next waits for you to scroll again
+      scrolling.chapterShown() // auto scroll carries on if it only stopped at the chapter's end
       measure()
     })
 
@@ -341,6 +366,9 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
       alive = false
       auto.destroy()
       autoNext.current = null
+      scrolling.destroy()
+      autoScroll.current = null
+      for (const type of ['touchstart', 'pointerdown', 'wheel'] as const) scroller?.removeEventListener(type, interrupt)
       void saver.flush()
       window.removeEventListener('pagehide', flush)
       document.removeEventListener('visibilitychange', onVisibility)
@@ -375,6 +403,36 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
     nextHref.current = neighbours.next?.href
     autoNext.current?.configure({ enabled: settings.autoNextChapter, hasNext: Boolean(neighbours.next) })
   }, [settings.autoNextChapter, neighbours.next])
+
+  // Auto scroll: keep its speed in step with your setting, and pause it
+  // whenever a menu or sheet covers the page.
+  useEffect(() => {
+    autoScroll.current?.setSpeed(settings.autoScrollSpeed)
+  }, [settings.autoScrollSpeed])
+  const covered = menuOpen || sheetOpen || bookmarksOpen
+  useEffect(() => {
+    if (covered) autoScroll.current?.pause('menu')
+  }, [covered])
+
+  // Keep the screen on while it scrolls by itself (phones that support it;
+  // the phone may still say no, e.g. in battery saver).
+  const scrollingNow = scrollState.state === 'running'
+  useEffect(() => {
+    if (!scrollingNow || !('wakeLock' in navigator)) return
+    let lock: WakeLockSentinel | undefined
+    let cancelled = false
+    navigator.wakeLock
+      .request('screen')
+      .then((l) => (cancelled ? void l.release() : (lock = l)))
+      .catch(() => {})
+    return () => {
+      cancelled = true
+      void lock?.release().catch(() => {})
+    }
+  }, [scrollingNow])
+
+  const startAutoScroll = useCallback(() => autoScroll.current?.start(), [])
+  const setAutoScrollSpeed = useCallback((autoScrollSpeed: number) => settingsStore.update({ autoScrollSpeed }), [])
 
   const backToTop = useCallback(() => {
     const scroller = engine.current?.scroller
@@ -563,7 +621,7 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
       {/* End of chapter: drawn into the engine's scroll box, just below the text. */}
       {ready &&
         createPortal(
-          <div className="mx-auto max-w-[40rem] px-5 pt-4 pb-28">
+          <div className={`mx-auto max-w-[40rem] px-5 pt-4 ${scrollState.state === 'off' ? 'pb-28' : 'pb-44'}`}>
             <Card className="gap-3 p-4">
               {neighbours.next ? (
                 <>
@@ -627,6 +685,22 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
           bookmarkCount={bookmarks.length}
           onAddBookmark={addBookmark}
           onShowBookmarks={() => setBookmarksOpen(true)}
+          onStartAutoScroll={startAutoScroll}
+          aboveDock={
+            scrollState.state !== 'off' && (
+              <AutoScrollBar
+                state={scrollState.state}
+                reason={scrollState.reason}
+                speed={settings.autoScrollSpeed}
+                minSpeed={MIN_SPEED}
+                maxSpeed={MAX_SPEED}
+                onPlay={startAutoScroll}
+                onPause={() => autoScroll.current?.pause('you')}
+                onSpeed={setAutoScrollSpeed}
+                onClose={() => autoScroll.current?.stop()}
+              />
+            )
+          }
         />
       )}
 
