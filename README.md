@@ -47,7 +47,7 @@ npm run build     # production build into dist/
 | `src/lib/readerTheme.ts` | Turns your reading settings into the CSS injected into the book's pages. |
 | `src/lib/settings.ts` | Reading settings: the choices, the defaults, and saving them in localStorage. |
 | `src/lib/progress.ts` | Works out how far through the book you are. |
-| `src/lib/fonts.ts` | Loads the two bundled reading fonts (files in `public/fonts`). |
+| `src/lib/fonts.ts` | Loads the bundled fonts (files in `public/fonts`): Figtree, Playfair Display, Literata, Atkinson Hyperlegible. |
 | `src/lib/contrast.ts` | Measures colour contrast, so tests can check every colour choice is readable. |
 | `src/lib/storage.ts` | Saves books, covers, page maps, reading positions and bookmarks in IndexedDB. |
 | `src/lib/toc.ts` | Turns the book's table of contents into a numbered chapter list. |
@@ -81,13 +81,15 @@ never commit an EPUB you don't have the right to share.
 
 ## Fonts
 
-Two reading fonts ship with the app, both under the SIL Open Font License (licence files sit next
-to the fonts in `public/fonts`):
+Four fonts ship with the app, all under the SIL Open Font License (licence files sit next to the
+fonts in `public/fonts`). The offline copy keeps all of them, so they work with no connection.
 
-- **Literata**, designed for long reading on screens.
+- **Figtree** is the interface font: buttons, menus, settings and labels.
+- **Playfair Display** is the headings font: the Papyrus title, book titles and chapter names.
+- **Literata**, from Google Play Books, made for reading long text on screens.
 - **Atkinson Hyperlegible**, from the Braille Institute, made so letters are easy to tell apart.
 
-They only download when you pick them.
+All four are also reading font choices in Reading settings. The book keeps its own font by default.
 
 ## Brand
 
