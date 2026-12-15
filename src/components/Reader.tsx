@@ -51,6 +51,7 @@ import { excerptAt, inBookOrder, newBookmarkId } from '../lib/bookmarks'
 import { createAutoNext, type AutoNext } from '../lib/autoNext'
 import { createAutoScroller, MAX_SPEED, MIN_SPEED, type AutoScroller, type AutoScrollState, type PauseReason } from '../lib/autoScroll'
 import { fontCache } from '../lib/fontCache'
+import { createPageTurn } from '../lib/pageTurn'
 import { createPositionSaver } from '../lib/positionSaver'
 import { estimateProgress, formatPercent, LOCATION_CHARS, scrollFraction } from '../lib/progress'
 import { applyReaderCss, readerCss, type ReaderTheme } from '../lib/readerTheme'
@@ -91,6 +92,9 @@ interface Props {
 
 export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Props) {
   const viewerRef = useRef<HTMLDivElement>(null)
+  /** Fades the reading area out while a chapter is swapped, so you never see the empty page in between. */
+  const [pageTurn] = useState(() => createPageTurn())
+  const turn = pageTurn.turn
   const engine = useRef<{ book: Book; rendition: Rendition; scroller?: HTMLElement } | null>(null)
   const settings = useReadingSettings()
 
@@ -242,12 +246,12 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
         const href = nextHref.current
         if (!alive || !href) return
         readingOn.current = true
-        rendition.display(href).then(
-          () => scroller?.scrollTo({ top: 0 }),
-          () => {
-            readingOn.current = false
-          },
-        )
+        turn(async () => {
+          await rendition.display(href)
+          scroller?.scrollTo({ top: 0 })
+        }).catch(() => {
+          readingOn.current = false
+        })
       },
     })
     autoNext.current = auto
@@ -462,7 +466,7 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
       chapterEnd.remove()
       mount.remove()
     }
-  }, [book.id, data, initialPosition, chapterEnd])
+  }, [book.id, data, initialPosition, chapterEnd, turn])
 
   /**
    * You let go of a slider (or picked a font): the text has reflowed, so
@@ -524,13 +528,21 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
     scroller.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' })
   }, [])
 
-  /** Show a chapter. Whole chapters start at the top. */
-  const show = useCallback(async (target: string) => {
-    const current = engine.current
-    if (!current) return
-    await current.rendition.display(target)
-    if (!target.includes('#')) current.scroller?.scrollTo({ top: 0 })
-  }, [])
+  /**
+   * Show a chapter. Whole chapters start at the top. The reading area fades
+   * out while the engine swaps chapters (lib/pageTurn.ts), so the empty page
+   * in between, with the end-of-chapter card stranded at the top, never shows.
+   */
+  const show = useCallback(
+    (target: string) =>
+      turn(async () => {
+        const current = engine.current
+        if (!current) return
+        await current.rendition.display(target)
+        if (!target.includes('#')) current.scroller?.scrollTo({ top: 0 })
+      }),
+    [turn],
+  )
 
   const currentChapter = useMemo(
     () => (spineIndex === null ? undefined : chapterForSpineIndex(chapters, (c) => c.spineIndex, spineIndex)),
@@ -587,13 +599,15 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
 
   const goToBookmark = useCallback((mark: Bookmark) => {
     setBookmarksOpen(false)
-    void engine.current?.rendition.display(mark.cfi).catch(() => {})
-  }, [])
+    void turn(async () => {
+      await engine.current?.rendition.display(mark.cfi)
+    }).catch(() => {})
+  }, [turn])
 
   const pickChapter = useCallback(
     (chapter: ReaderChapter) => {
       setSheetOpen(false)
-      void show(chapter.target)
+      show(chapter.target).catch(() => {})
     },
     [show],
   )
@@ -621,7 +635,7 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
   const goPrevious = useCallback(() => {
     if (!neighbours.prev) return
     autoNext.current?.cancel()
-    void show(neighbours.prev.href)
+    show(neighbours.prev.href).catch(() => {})
   }, [neighbours.prev, show])
   // Going back is the quiet option on the card: a plain text button under
   // the main one, so your eye lands on Next (or, at the end, on the library).
@@ -708,7 +722,7 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
         )}
       </header>
 
-      <main className="relative min-h-0 flex-1">
+      <main ref={pageTurn.attach} className="reader-main relative min-h-0 flex-1">
         <div ref={viewerRef} className="reader-viewer absolute inset-0" />
 
         {status === 'loading' && (
@@ -724,14 +738,14 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
 
         {/* Top of a chapter: a small way back to the previous one. */}
         <div
-          className={`pointer-events-none absolute inset-x-0 top-3 flex justify-center transition duration-200 motion-reduce:translate-y-0 motion-reduce:transition-opacity ${ready && atTop && neighbours.prev ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'}`}
+          className={`prev-pill pointer-events-none absolute inset-x-0 top-3 flex justify-center transition duration-200 motion-reduce:translate-y-0 motion-reduce:transition-opacity ${ready && atTop && neighbours.prev ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'}`}
         >
           {neighbours.prev && (
             <Button
               size="sm"
               variant="secondary"
               excludeFromTabOrder={!(ready && atTop)}
-              onPress={() => neighbours.prev && void show(neighbours.prev.href)}
+              onPress={() => neighbours.prev && show(neighbours.prev.href).catch(() => {})}
               className={`glass max-w-[80%] rounded-full pr-4 pl-2 text-overlay-foreground ${ready && atTop ? 'pointer-events-auto' : ''}`}
             >
               <ChevronLeft width={18} height={18} />
