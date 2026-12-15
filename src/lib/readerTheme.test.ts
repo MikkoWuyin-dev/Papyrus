@@ -29,9 +29,9 @@ describe('readerCss', () => {
     expect(css({ font: 'figtree' })).toContain('figtree-latin-wght-normal.woff2')
     expect(css({ font: 'playfair' })).toContain('playfair-display-latin-wght-normal.woff2')
 
-    const sans = css({ font: 'sans' })
-    expect(sans).toContain('font-family')
-    expect(sans).not.toContain('@font-face')
+    const atkinson = css({ font: 'atkinson' })
+    expect(atkinson).toContain('"Papyrus Atkinson"')
+    expect(atkinson).toContain('@font-face')
   })
 
   it('aligns left by default and leaves the book alone only when asked', () => {

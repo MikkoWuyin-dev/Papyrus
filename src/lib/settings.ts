@@ -24,12 +24,12 @@ export interface FontOption {
   family: string | null
 }
 
+// "Classic serif" and "Sans" (system fonts) were removed in December 2026.
+// A saved choice of either falls back to the default in sanitizeSettings.
 export const FONTS = [
   { id: 'book', label: 'Book’s own', family: null },
   // Literata was designed for reading long text on screens (Google Play Books).
   { id: 'literata', label: 'Literata', family: '"Papyrus Literata", Georgia, serif' },
-  { id: 'serif', label: 'Classic serif', family: '"Iowan Old Style", "New York", Georgia, "Times New Roman", serif' },
-  { id: 'sans', label: 'Sans', family: 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif' },
   // Figtree: the app's own interface font, clean and friendly.
   { id: 'figtree', label: 'Figtree', family: '"Papyrus Figtree", system-ui, sans-serif' },
   // Playfair Display: the headings font. Elegant, but best at larger text sizes.

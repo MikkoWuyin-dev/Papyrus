@@ -37,6 +37,8 @@ export interface FontCache {
   ready(ms: number): Promise<void>
   /** The address to use for a font file: the in-memory copy if we have it, otherwise the web address. */
   urlFor(file: string): string
+  /** True once this file has been copied into memory. */
+  hasCopy(file: string): boolean
   /** True once every file has been copied. */
   complete(): boolean
   /** Goes up each time new copies arrive, so the reader knows to rebuild its CSS. */
@@ -93,6 +95,7 @@ export function createFontCache({ files, fetchFile, createUrl, baseUrl }: FontCa
     ready: (ms) =>
       Promise.race([load(), new Promise<void>((resolve) => setTimeout(resolve, ms))]),
     urlFor,
+    hasCopy: (file) => urls.has(file),
     complete: () => files.every((f) => urls.has(f)),
     version: () => version,
     resolver: () => resolver,

@@ -4,6 +4,7 @@ import {
   ACCENTS,
   DARK_BACKGROUNDS,
   DEFAULT_SETTINGS,
+  FONTS,
   LIGHT_BACKGROUNDS,
   RANGES,
   backgroundFor,
@@ -44,6 +45,13 @@ describe('sanitizeSettings', () => {
     expect(sanitizeSettings(null)).toEqual(DEFAULT_SETTINGS)
     expect(sanitizeSettings('hello')).toEqual(DEFAULT_SETTINGS)
     expect(sanitizeSettings([1, 2])).toEqual(DEFAULT_SETTINGS)
+  })
+
+  it('moves the removed Classic serif and Sans fonts back to the default', () => {
+    expect(sanitizeSettings({ font: 'serif' }).font).toBe(DEFAULT_SETTINGS.font)
+    expect(sanitizeSettings({ font: 'sans', textSize: 22 })).toEqual({ ...DEFAULT_SETTINGS, textSize: 22 })
+    expect(FONTS.map((f) => f.id)).not.toContain('serif')
+    expect(FONTS.map((f) => f.id)).not.toContain('sans')
   })
 
   it('keeps good values and replaces bad ones one by one', () => {
