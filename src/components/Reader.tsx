@@ -36,17 +36,25 @@
  * - Auto scroll (lib/autoScroll.ts): the page moves by itself. Touching the
  *   page, or opening a menu or sheet, pauses it. While it runs we ask the
  *   phone to keep the screen on (the Screen Wake Lock API).
+ *
+ * Flaky connections: the chapter must not care about the network. Two
+ * things used to break when it blinked (see lib/resize.ts and
+ * lib/fontCache.ts): the engine redrew the whole chapter when the screen
+ * height changed by a few pixels, and the redrawn chapter had to download
+ * its font again, which fails with no connection.
  */
 import { Button, Card, Spinner } from '@heroui/react'
 import ePub, { EpubCFI, type Book, type Location, type Rendition } from '@likecoin/epub-ts'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { excerptAt, inBookOrder, newBookmarkId } from '../lib/bookmarks'
 import { createAutoNext, type AutoNext } from '../lib/autoNext'
 import { createAutoScroller, MAX_SPEED, MIN_SPEED, type AutoScroller, type AutoScrollState, type PauseReason } from '../lib/autoScroll'
+import { fontCache } from '../lib/fontCache'
 import { createPositionSaver } from '../lib/positionSaver'
 import { estimateProgress, formatPercent, LOCATION_CHARS, scrollFraction } from '../lib/progress'
 import { applyReaderCss, readerCss, type ReaderTheme } from '../lib/readerTheme'
+import { widthChanged } from '../lib/resize'
 import { backgroundFor, settingsStore, useReadingSettings } from '../lib/settings'
 import { store, type Bookmark, type BookRecord, type ReadingPosition } from '../lib/storage'
 import { chapterForSpineIndex, flattenToc, matchSpineHref, type Chapter } from '../lib/toc'
@@ -83,8 +91,11 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
   const engine = useRef<{ book: Book; rendition: Rendition; scroller?: HTMLElement } | null>(null)
   const settings = useReadingSettings()
 
-  // The book's CSS, rebuilt whenever a setting or the theme changes.
-  const css = useMemo(() => readerCss(settings, theme, window.location.origin), [settings, theme])
+  // The book's CSS, rebuilt whenever a setting or the theme changes. Fonts
+  // point at in-memory copies (lib/fontCache.ts) so a chapter drawn while
+  // offline still gets its font; `fontUrls` changes when copies arrive.
+  const fontUrls = useSyncExternalStore(fontCache.subscribe, fontCache.resolver)
+  const css = useMemo(() => readerCss(settings, theme, fontUrls), [settings, theme, fontUrls])
   const cssRef = useRef(css)
 
   /** The last spot the engine reported (the top of the screen), as a CFI. */
@@ -183,6 +194,28 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
     engine.current = { book: epub, rendition }
     applyReaderCss(rendition, cssRef.current)
 
+    // Only re-lay out the chapter when the screen gets wider or narrower,
+    // not when it gets taller or shorter (lib/resize.ts explains why). The
+    // engine calls its manager's onResized after every window resize; we
+    // swap in our own check. A height change needs nothing: the scroll box
+    // is sized with CSS and follows the screen by itself.
+    let width = 0
+    let guarded = false
+    const guardResize = () => {
+      const manager = rendition.manager
+      if (!manager || guarded) return
+      guarded = true
+      width = mount.clientWidth
+      manager.onResized = () => {
+        if (!alive) return
+        const now = mount.clientWidth
+        if (!widthChanged(width, now)) return
+        width = now
+        manager.resize() // redraws the chapter at the same spot
+      }
+    }
+    rendition.on('attached', guardResize)
+
     // The browser only splits words with hyphens ("Justify" needs that to
     // avoid big gaps) when it knows the page's language. Many books record
     // it only in their metadata, so copy it onto each chapter.
@@ -276,6 +309,7 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
     }
 
     rendition.on('rendered', () => {
+      guardResize() // in case 'attached' came before we listened
       if (!scroller) {
         scroller = mount.querySelector<HTMLElement>('.epub-container')
         scroller?.addEventListener('scroll', measure, { passive: true })

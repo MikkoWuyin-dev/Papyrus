@@ -2,11 +2,14 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { startFontCache } from './lib/fontCache'
 import { installAppFonts } from './lib/fonts'
 import { installer } from './lib/install'
 
 // Lets the font picker in Reading settings show each font in its own style.
 installAppFonts()
+// Copy the reading fonts into memory now, so books never wait on the network for them.
+startFontCache()
 
 // Catch Chrome's "can be installed" event early, before any screen has drawn.
 installer.attach(window)
