@@ -76,9 +76,11 @@
     --control-thumb: #ffffff;
 
     /* Liquid glass (see .glass below) */
-    --glass-edge: rgb(26 23 18 / 0.08);
-    --glass-shine: rgb(255 253 248 / 0.9);
-    --glass-shadow: 0 10px 30px -14px rgb(26 23 18 / 0.28);
+    --glass-edge: rgb(26 23 18 / 0.12);
+    --glass-shine: rgb(255 255 255 / 1);
+    --glass-glow: rgb(255 255 255 / 0.55);
+    --glass-sheen: rgb(255 255 255 / 0.45);
+    --glass-shadow: 0 14px 36px -14px rgb(26 23 18 / 0.36), 0 2px 6px -2px rgb(26 23 18 / 0.1);
   }
 
   /* Dark theme: ink black. Neutral, with no brown or grey cast. */
@@ -113,9 +115,11 @@
     --control-track: #2a2a2d;
     --control-thumb: #ecebe8;
 
-    --glass-edge: rgb(255 255 255 / 0.09);
-    --glass-shine: rgb(255 255 255 / 0.07);
-    --glass-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.6);
+    --glass-edge: rgb(255 255 255 / 0.14);
+    --glass-shine: rgb(255 255 255 / 0.16);
+    --glass-glow: rgb(255 255 255 / 0.05);
+    --glass-sheen: rgb(255 255 255 / 0.07);
+    --glass-shadow: 0 16px 40px -12px rgb(0 0 0 / 0.75), 0 2px 6px -2px rgb(0 0 0 / 0.4);
   }
 }
 
@@ -213,33 +217,49 @@ body {
  * .glass-strong  big panels that also hold grey (muted) text: less see-
  *                through, so that text stays readable over anything.
  * .glass-flat    the tint and edge without the blur, for things with
- *                nothing moving behind them (the top bar, the end-of-
- *                chapter card). Blur there would cost battery and show
- *                nothing.
+ *                nothing moving behind them (the end-of-chapter card).
+ *                Blur there would cost battery and show nothing.
  *
- * The blur is kept small (14px) because it's expensive on mid-range
- * Android phones. Without blur support, or with "reduce transparency"
- * on, everything falls back to a solid panel.
+ * What makes it read as glass (Dec 2026, made more visible):
+ * - more see-through tint and a stronger blur and colour boost behind,
+ * - a bright top edge and a faint inner rim (the light catching the edge),
+ * - a soft sheen that fades down from the top,
+ * - a deeper two-layer shadow, so it floats above the page.
+ *
+ * Readability limits (checked with lib/contrast.ts, see glass.test.ts):
+ * .glass-strong stays at least 84% solid, so grey text keeps 4.5:1 even
+ * with the darkest book text directly behind it, unblurred. .glass is 70%
+ * solid: its full-colour text and icons keep their contrast once the blur
+ * mixes the book's text into the page colour behind it.
+ *
+ * Old phones: the blur is the expensive part, and its cost grows with the
+ * panel's size. Small controls get 20px; the big sheets and the menu get
+ * 18px. The sheen, rim and shadow are cheap (no extra layers). Without blur
+ * support, or with "reduce transparency" on, everything falls back to a
+ * solid panel.
  */
 .glass,
 .glass-strong,
 .glass-flat {
-  background-color: color-mix(in srgb, var(--overlay) var(--glass-tint, 78%), transparent);
+  background-color: color-mix(in srgb, var(--overlay) var(--glass-tint, 70%), transparent);
+  background-image: linear-gradient(to bottom, var(--glass-sheen), transparent 55%);
   border: 1px solid var(--glass-edge);
   box-shadow:
     inset 0 1px 0 var(--glass-shine),
+    inset 0 0 0 1px var(--glass-glow),
     var(--glass-shadow);
 }
 .glass,
 .glass-strong {
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--glass-blur, 20px)) saturate(180%);
+  backdrop-filter: blur(var(--glass-blur, 20px)) saturate(180%);
 }
 .glass-strong {
-  --glass-tint: 90%;
+  --glass-tint: 84%;
+  --glass-blur: 18px;
 }
 .glass-flat {
-  --glass-tint: 86%;
+  --glass-tint: 80%;
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass,
@@ -252,6 +272,7 @@ body {
   .glass-strong,
   .glass-flat {
     background-color: var(--overlay);
+    background-image: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }

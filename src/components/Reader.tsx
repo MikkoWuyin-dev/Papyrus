@@ -649,17 +649,30 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
       className="flex h-dvh flex-col overflow-hidden bg-background"
       style={{ '--background': page, backgroundColor: page } as React.CSSProperties}
     >
-      {/* A slim top bar: back to the library, and where you are in the book. */}
-      <header className="relative z-20 flex shrink-0 items-center gap-1 border-b border-separator bg-background px-1 pt-[env(safe-area-inset-top)]">
-        <Button variant="ghost" isIconOnly onPress={goHome} aria-label="Back to your library" className="rounded-full">
+      {/*
+        The top bar: back to the library, and where you are in the book.
+        3.5rem (56px) tall, 20% taller than the first version (about 47px),
+        plus the phone's notch area. The spacing grew to match: wider side
+        padding and gaps, a 44px back button, and a little air between the
+        chapter and book title.
+      */}
+      <header className="relative z-20 flex min-h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center gap-2 border-b border-separator bg-background px-2 pt-[env(safe-area-inset-top)]">
+        <Button
+          variant="ghost"
+          size="lg"
+          isIconOnly
+          onPress={goHome}
+          aria-label="Back to your library"
+          className="rounded-full"
+        >
           <ChevronLeft />
         </Button>
-        <div className="min-w-0 flex-1 py-1.5 text-center">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-center">
           <p className="truncate text-[0.9375rem] leading-tight font-semibold">{currentChapter?.label ?? book.title}</p>
           <p className="truncate text-xs leading-tight text-muted">{book.title}</p>
         </div>
         {/* At least as wide as the back button, so the title stays centred. */}
-        <div className="flex min-w-10 shrink-0 flex-col items-end justify-center pr-1.5 text-xs leading-tight text-muted tabular-nums">
+        <div className="flex min-w-11 shrink-0 flex-col items-end justify-center gap-0.5 pr-1.5 text-xs leading-tight text-muted tabular-nums">
           {ready &&
             indicator.map((text) => (
               <span key={text} className="whitespace-nowrap">
