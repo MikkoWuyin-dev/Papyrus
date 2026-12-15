@@ -2,7 +2,7 @@
  * Where Papyrus keeps things on your device, using IndexedDB
  * (the browser's built-in database) through the small `idb` helper.
  *
- * Analogy: a filing cabinet with five drawers.
+ * Analogy: a filing cabinet with six drawers.
  * - `books`: a card per book (title, author, when you last opened it).
  * - `files`: the EPUB files themselves. Kept apart from the cards so the
  *   home screen can list your books without loading megabytes of data.
@@ -12,6 +12,7 @@
  * - `locations`: the engine's "measuring tape" for a book (see
  *   Reader.tsx). Measuring a big book takes a few seconds, so we keep the
  *   result and only measure once.
+ * - `bookmarks`: spots you saved on purpose, any number per book.
  *
  * Nothing here leaves your device.
  */
@@ -51,12 +52,27 @@ export interface SavedLocations {
   chars: number
 }
 
+export interface Bookmark {
+  /** Random ID, so one book can have many. */
+  id: string
+  bookId: string
+  /** The exact spot, as an EPUB CFI (the engine's "GPS pin"). */
+  cfi: string
+  chapterLabel?: string
+  /** The first few words at that spot, so you can tell bookmarks apart. */
+  excerpt: string
+  /** How far through the book, 0 to 1, when we know it. */
+  progress?: number
+  createdAt: number
+}
+
 interface PapyrusDB extends DBSchema {
   books: { key: string; value: BookRecord }
   files: { key: string; value: { id: string; data: ArrayBuffer } }
   positions: { key: string; value: ReadingPosition }
   covers: { key: string; value: { id: string; image: Blob } }
   locations: { key: string; value: SavedLocations }
+  bookmarks: { key: string; value: Bookmark; indexes: { byBook: string } }
 }
 
 export type Store = ReturnType<typeof createStore>
@@ -64,7 +80,7 @@ export type Store = ReturnType<typeof createStore>
 export function createStore(dbName = 'papyrus') {
   let dbPromise: Promise<IDBPDatabase<PapyrusDB>> | null = null
   const db = () =>
-    (dbPromise ??= openDB<PapyrusDB>(dbName, 2, {
+    (dbPromise ??= openDB<PapyrusDB>(dbName, 3, {
       // Runs when the database is new or older than this code. `oldVersion`
       // says what's already there, so books saved by Version 1 are kept and
       // only the new drawers are added.
@@ -77,6 +93,10 @@ export function createStore(dbName = 'papyrus') {
         if (oldVersion < 2) {
           database.createObjectStore('covers', { keyPath: 'id' })
           database.createObjectStore('locations', { keyPath: 'bookId' })
+        }
+        if (oldVersion < 3) {
+          const bookmarks = database.createObjectStore('bookmarks', { keyPath: 'id' })
+          bookmarks.createIndex('byBook', 'bookId')
         }
       },
     }))
@@ -124,9 +144,29 @@ export function createStore(dbName = 'papyrus') {
     /** Delete a book and everything saved about it. */
     async removeBook(id: string) {
       const d = await db()
-      const stores = ['books', 'files', 'positions', 'covers', 'locations'] as const
+      const stores = ['books', 'files', 'positions', 'covers', 'locations', 'bookmarks'] as const
       const tx = d.transaction(stores, 'readwrite')
-      await Promise.all([...stores.map((name) => tx.objectStore(name).delete(id)), tx.done])
+      const marks = tx.objectStore('bookmarks')
+      const markIds = await marks.index('byBook').getAllKeys(id)
+      await Promise.all([
+        ...stores.filter((name) => name !== 'bookmarks').map((name) => tx.objectStore(name).delete(id)),
+        ...markIds.map((key) => marks.delete(key)),
+        tx.done,
+      ])
+    },
+
+    async addBookmark(bookmark: Bookmark) {
+      await (await db()).put('bookmarks', bookmark)
+    },
+
+    /** A book's bookmarks, oldest first. (The reader re-sorts them into book order.) */
+    async listBookmarks(bookId: string): Promise<Bookmark[]> {
+      const all = await (await db()).getAllFromIndex('bookmarks', 'byBook', bookId)
+      return all.sort((a, b) => a.createdAt - b.createdAt)
+    },
+
+    async removeBookmark(id: string) {
+      await (await db()).delete('bookmarks', id)
     },
 
     async saveCover(id: string, image: Blob) {

@@ -101,6 +101,21 @@ export const TextSettingsIcon = (p: IconProps) => (
   </svg>
 )
 
+/** A ribbon bookmark. */
+export const BookmarkIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M6.5 3.5h11v17l-5.5-4-5.5 4z" />
+  </svg>
+)
+
+/** A ribbon bookmark with a plus: "bookmark this spot". */
+export const BookmarkPlusIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M6.5 3.5h11v17l-5.5-4-5.5 4z" />
+    <path d="M12 7.5v5M9.5 10h5" />
+  </svg>
+)
+
 export const ArrowUpIcon = (p: IconProps) => (
   <svg {...base} {...p}>
     <path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" />

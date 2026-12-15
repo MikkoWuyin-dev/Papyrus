@@ -19,7 +19,7 @@ To try it on your phone over the same Wi‑Fi, run `npm run dev -- --host` and o
 ## Other commands
 
 ```bash
-npm test          # unit tests (storage, settings, colours, progress, chapter list, position saving, auto next)
+npm test          # unit tests (storage, settings, colours, progress, chapter list, position saving, bookmarks, auto next)
 npm run lint      # code style checks
 npm run typecheck # TypeScript checks
 npm run build     # production build into dist/
@@ -39,6 +39,7 @@ npm run build     # production build into dist/
 | `src/components/ReaderDock.tsx` | The floating pill and slide-up menu at the bottom of the reader. |
 | `src/components/ReaderSettings.tsx` | Reading settings inside that menu: size, font, spacing, alignment, indent, colours, reading helpers, progress. |
 | `src/components/ChapterSheet.tsx` | Chapter list (a bottom drawer) with a "go to chapter number" box. |
+| `src/components/BookmarkSheet.tsx` | Your bookmarks for the open book: jump to one or delete it. |
 | `src/components/Logo.tsx` | The Thoth ibis logo, coloured for the current theme. |
 | `src/lib/epub.ts` | Reads a book's title, author and cover, and spots DRM-locked files. |
 | `src/lib/readerTheme.ts` | Turns your reading settings into the CSS injected into the book's pages. |
@@ -46,9 +47,10 @@ npm run build     # production build into dist/
 | `src/lib/progress.ts` | Works out how far through the book you are. |
 | `src/lib/fonts.ts` | Loads the two bundled reading fonts (files in `public/fonts`). |
 | `src/lib/contrast.ts` | Measures colour contrast, so tests can check every colour choice is readable. |
-| `src/lib/storage.ts` | Saves books, covers, page maps and reading positions in IndexedDB. |
+| `src/lib/storage.ts` | Saves books, covers, page maps, reading positions and bookmarks in IndexedDB. |
 | `src/lib/toc.ts` | Turns the book's table of contents into a numbered chapter list. |
 | `src/lib/positionSaver.ts` | Saves your spot at most once a second. |
+| `src/lib/bookmarks.ts` | The words shown for each bookmark, and sorting them into reading order. |
 | `src/lib/autoNext.ts` | Auto next chapter: the 3-second countdown at the end of a chapter. |
 | `src/lib/bookId.ts` | Gives each file a stable ID from its contents. |
 
