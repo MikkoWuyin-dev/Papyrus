@@ -22,9 +22,16 @@ export function AppUpdates({ visible }: { visible: boolean }) {
   } = useRegisterSW({
     onRegisteredSW(_url, registration) {
       if (!registration) return
-      setInterval(() => {
+      const check = () => {
         if (navigator.onLine) void registration.update()
-      }, UPDATE_CHECK_MS)
+      }
+      setInterval(check, UPDATE_CHECK_MS)
+      // Also look when you come back to the app or the connection returns,
+      // so a fix reaches the installed app without waiting for the hourly look.
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') check()
+      })
+      window.addEventListener('online', check)
     },
   })
 
