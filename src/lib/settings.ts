@@ -111,7 +111,7 @@ export interface ReadingSettings {
   accent: AccentId
   /** Progress indicator: "34%" in the top bar. */
   showPercent: boolean
-  /** Progress indicator: "12/40" (chapter number of total) in the top bar. */
+  /** Progress indicator: "19/81", your place in the contents list, in the top bar. */
   showChapter: boolean
   /** Progress indicator: a thin line under the top bar that fills as you read. */
   showProgressBar: boolean
@@ -129,7 +129,9 @@ export const DEFAULT_SETTINGS: ReadingSettings = {
   font: 'book',
   lineHeight: 1.6,
   paragraphSpacing: 16,
-  align: 'book',
+  // Left, not the book's own: many books justify their text, which on a
+  // narrow phone screen stretches the gaps between words.
+  align: 'left',
   lightBackground: 'mist',
   darkBackground: 'night',
   accent: 'brand',

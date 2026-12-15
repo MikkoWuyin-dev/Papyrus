@@ -31,8 +31,9 @@ describe('readerCss', () => {
     expect(sans).not.toContain('@font-face')
   })
 
-  it('only forces alignment when asked', () => {
-    expect(css()).not.toContain('text-align')
+  it('aligns left by default and leaves the book alone only when asked', () => {
+    expect(css()).toContain('text-align: left') // Left is the default
+    expect(css({ align: 'book' })).not.toContain('text-align')
     expect(css({ align: 'justify' })).toContain('text-align: justify')
     expect(css({ align: 'left' })).toContain('text-align: left')
   })

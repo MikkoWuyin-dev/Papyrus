@@ -2,7 +2,7 @@
  * The reader's controls, styled after Vercel's mobile menu.
  *
  * Closed: a small pill floats at the bottom centre of the screen. Its left
- * half jumps to the chapter list ("Chapter 12 of 40"); its right half opens
+ * half opens the contents list; its right half opens
  * the menu. Only the pill sits over the page, so it hides as little text as
  * possible.
  *
@@ -102,8 +102,10 @@ export function ReaderDock({
     return () => window.removeEventListener('keydown', onKey)
   }, [open, view, onOpenChange])
 
-  const chapterText =
-    chapterNumber && chapterCount ? `Chapter ${chapterNumber} of ${chapterCount}` : 'Chapters'
+  // Not "Chapter 19 of 81": the contents list also counts the title page,
+  // part pages and so on, so its numbers don't match the book's own
+  // chapter numbers ("Chapter 11: My People"). The top bar shows that name.
+  const chapterText = 'Contents'
 
   return (
     <>
@@ -159,8 +161,8 @@ export function ReaderDock({
           <MenuItem
             ref={firstItem}
             icon={<ListIcon />}
-            label="Chapters"
-            detail={chapterNumber ? `${chapterNumber} / ${chapterCount}` : undefined}
+            label="Contents"
+            detail={chapterNumber ? `${chapterNumber} of ${chapterCount}` : undefined}
             onPress={() => {
               onOpenChange(false)
               onShowChapters()

@@ -104,7 +104,7 @@ describe('settings store', () => {
 
   it('reset goes back to the defaults', () => {
     const store = createSettingsStore(memoryStorage())
-    store.update({ textSize: 30, accent: 'rose', align: 'left' })
+    store.update({ textSize: 30, accent: 'rose', align: 'justify' })
     store.reset()
     expect(store.get()).toEqual(DEFAULT_SETTINGS)
   })

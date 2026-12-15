@@ -47,11 +47,11 @@ export function ChapterSheet({ open, chapters, currentNumber, onPick, onClose }:
   return (
     <Drawer.Backdrop isOpen={open} onOpenChange={(isOpen) => !isOpen && onClose()} variant="blur">
       <Drawer.Content placement="bottom">
-        <Drawer.Dialog aria-label="Chapters" className="mx-auto flex max-h-[85dvh] w-full max-w-xl flex-col">
+        <Drawer.Dialog aria-label="Contents" className="mx-auto flex max-h-[85dvh] w-full max-w-xl flex-col">
           <Drawer.Handle />
-          <Drawer.CloseTrigger aria-label="Close chapters" />
+          <Drawer.CloseTrigger aria-label="Close contents" />
           <Drawer.Header>
-            <Drawer.Heading>Chapters</Drawer.Heading>
+            <Drawer.Heading>Contents</Drawer.Heading>
           </Drawer.Header>
 
           <form onSubmit={go} className="flex items-end gap-2 px-1 pb-3">
@@ -68,7 +68,7 @@ export function ChapterSheet({ open, chapters, currentNumber, onPick, onClose }:
               <Input
                 inputMode="numeric"
                 pattern="[0-9]*"
-                placeholder={`Go to chapter (1–${chapters.length})`}
+                placeholder={`Go to number (1–${chapters.length})`}
                 className="w-full"
               />
             </TextField>

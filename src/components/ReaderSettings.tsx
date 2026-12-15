@@ -137,7 +137,7 @@ export function ReaderSettings({ theme, onLayoutSettled }: Props) {
       <Section title="Progress">
         <div className="space-y-3">
           <Toggle label="Percent read" isSelected={settings.showPercent} onChange={(showPercent) => set({ showPercent })} />
-          <Toggle label="Chapter number" isSelected={settings.showChapter} onChange={(showChapter) => set({ showChapter })} />
+          <Toggle label="Place in contents (19/81)" isSelected={settings.showChapter} onChange={(showChapter) => set({ showChapter })} />
           <Toggle
             label="Progress bar"
             isSelected={settings.showProgressBar}
@@ -221,11 +221,17 @@ function NumberSlider({ label, value, range: [min, max, step], format, onChange,
       onChangeEnd={() => onChangeEnd()}
       className="w-full"
     >
-      <div className="mb-1 flex items-baseline justify-between">
-        <Label className="text-xs font-semibold tracking-wider text-muted uppercase">{label}</Label>
-        <Slider.Output className="text-sm tabular-nums">{() => format(value)}</Slider.Output>
-      </div>
-      <div className="flex items-center gap-3">
+      {/*
+        HeroUI lays the slider out as a grid with named areas: label and
+        output on the top row, track underneath. Label and Output must be
+        direct children so they find their areas; our track row (with the
+        small and large "A") is told to take the "track" area itself.
+        Wrapping them in plain divs made the track land in the narrow
+        output column, which is why it showed as a tiny pill on Android.
+      */}
+      <Label className="text-xs font-semibold tracking-wider text-muted uppercase">{label}</Label>
+      <Slider.Output className="text-sm tabular-nums">{() => format(value)}</Slider.Output>
+      <div className="flex items-center gap-3 [grid-area:track]">
         {start && <span aria-hidden className="text-muted">{start}</span>}
         <Slider.Track className="flex-1">
           <Slider.Fill />

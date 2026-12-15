@@ -140,6 +140,15 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
     engine.current = { book: epub, rendition }
     applyReaderCss(rendition, cssRef.current)
 
+    // The browser only splits words with hyphens ("Justify" needs that to
+    // avoid big gaps) when it knows the page's language. Many books record
+    // it only in their metadata, so copy it onto each chapter.
+    rendition.hooks.content.register((contents: { document: Document }) => {
+      const html = contents.document.documentElement
+      const language = epub.packaging?.metadata?.language
+      if (!html.lang && language) html.lang = language
+    })
+
     const saver = createPositionSaver<ReadingPosition>((p) => store.savePosition(p), {
       isSame: (a, b) => a.cfi === b.cfi,
     })
