@@ -104,4 +104,62 @@ describe('storage', () => {
     await s.saveCover('old', new Blob(['c']))
     expect(await s.getCover('old')).toBeDefined()
   })
+  const mark = (id: string, bookId: string, createdAt: number) => ({
+    id,
+    bookId,
+    cfi: `epubcfi(/6/${createdAt * 2}!/4/2/1:0)`,
+    chapterLabel: 'Chapter 1',
+    excerpt: 'Break the chains.',
+    createdAt,
+  })
+
+  it("keeps each book's bookmarks apart, oldest first", async () => {
+    const s = freshStore()
+    await s.addBookmark(mark('m2', 'b1', 2))
+    await s.addBookmark(mark('m1', 'b1', 1))
+    await s.addBookmark(mark('x', 'other', 3))
+
+    expect((await s.listBookmarks('b1')).map((m) => m.id)).toEqual(['m1', 'm2'])
+    expect((await s.listBookmarks('other')).map((m) => m.id)).toEqual(['x'])
+    expect(await s.listBookmarks('none')).toEqual([])
+  })
+
+  it('removes one bookmark', async () => {
+    const s = freshStore()
+    await s.addBookmark(mark('m1', 'b1', 1))
+    await s.addBookmark(mark('m2', 'b1', 2))
+    await s.removeBookmark('m1')
+    expect((await s.listBookmarks('b1')).map((m) => m.id)).toEqual(['m2'])
+  })
+
+  it("removing a book removes its bookmarks, and only its bookmarks", async () => {
+    const s = freshStore()
+    await s.addBook({ id: 'b1', title: 'T', author: '' }, bytes(1))
+    await s.addBookmark(mark('m1', 'b1', 1))
+    await s.addBookmark(mark('m2', 'b1', 2))
+    await s.addBookmark(mark('keep', 'b2', 3))
+    await s.removeBook('b1')
+
+    expect(await s.listBookmarks('b1')).toEqual([])
+    expect((await s.listBookmarks('b2')).map((m) => m.id)).toEqual(['keep'])
+  })
+
+  it('adds the bookmarks drawer when upgrading from Version 2, keeping everything else', async () => {
+    const name = `papyrus-upgrade-v2-${n++}`
+    const v2 = await openDB(name, 2, {
+      upgrade(database) {
+        for (const store of ['books', 'files', 'covers']) database.createObjectStore(store, { keyPath: 'id' })
+        for (const store of ['positions', 'locations']) database.createObjectStore(store, { keyPath: 'bookId' })
+      },
+    })
+    await v2.put('books', { id: 'b', title: 'Golden Son', author: 'Pierce Brown', addedAt: 1, lastOpenedAt: 1 })
+    await v2.put('locations', { bookId: 'b', data: '[]', chars: 1600 })
+    v2.close()
+
+    const s = createStore(name)
+    expect((await s.getBook('b'))?.title).toBe('Golden Son')
+    expect((await s.getLocations('b'))?.chars).toBe(1600)
+    await s.addBookmark(mark('m', 'b', 1))
+    expect(await s.listBookmarks('b')).toHaveLength(1)
+  })
 })

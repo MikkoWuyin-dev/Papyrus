@@ -23,23 +23,29 @@
  *   ("locations", see lib/progress.ts) and we keep the result, so "34%"
  *   is exact from the second time you open the book.
  *
+ * Bookmarks: "Bookmark this spot" in the menu saves the CFI at the top of
+ * the screen with the first words there (lib/bookmarks.ts). The Bookmarks
+ * sheet lists them in reading order.
+ *
  * Later additions:
  * - A back-to-top button once you've scrolled down a chapter.
  * - Auto next chapter (lib/autoNext.ts): reach the end and the next chapter
  *   opens after a 3-second countdown shown on the end-of-chapter card.
  */
 import { Button, Card, Spinner } from '@heroui/react'
-import ePub, { type Book, type Location, type Rendition } from '@likecoin/epub-ts'
+import ePub, { EpubCFI, type Book, type Location, type Rendition } from '@likecoin/epub-ts'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { excerptAt, inBookOrder, newBookmarkId } from '../lib/bookmarks'
 import { createAutoNext, type AutoNext } from '../lib/autoNext'
 import { createPositionSaver } from '../lib/positionSaver'
 import { estimateProgress, formatPercent, LOCATION_CHARS, scrollFraction } from '../lib/progress'
 import { applyReaderCss, readerCss, type ReaderTheme } from '../lib/readerTheme'
 import { backgroundFor, useReadingSettings } from '../lib/settings'
-import { store, type BookRecord, type ReadingPosition } from '../lib/storage'
+import { store, type Bookmark, type BookRecord, type ReadingPosition } from '../lib/storage'
 import { chapterForSpineIndex, flattenToc, matchSpineHref, type Chapter } from '../lib/toc'
 import { goHome } from '../route'
+import { BookmarkSheet } from './BookmarkSheet'
 import { ChapterSheet } from './ChapterSheet'
 import { ArrowUpIcon, ChevronLeft, ChevronRight } from './icons'
 import { ReaderDock } from './ReaderDock'
@@ -93,6 +99,8 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
   const nextHref = useRef<string | undefined>(undefined)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [bookmarks, setBookmarks] = useState<Bookmark[]>([])
+  const [bookmarksOpen, setBookmarksOpen] = useState(false)
   /** How far through the book, 0 to 1. */
   const [progress, setProgress] = useState<number | undefined>(initialPosition?.progress)
   /** True once the whole book has been measured, so `progress` is exact rather than an estimate. */
@@ -388,6 +396,59 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
     [chapters, spineIndex],
   )
 
+  // Bookmarks: load this book's, in reading order.
+  const cfiCompare = useMemo(() => {
+    const cfi = new EpubCFI()
+    return (a: string, b: string) => cfi.compare(a, b)
+  }, [])
+  useEffect(() => {
+    let alive = true
+    void store.listBookmarks(book.id).then((list) => alive && setBookmarks(inBookOrder(list, cfiCompare)))
+    return () => {
+      alive = false
+    }
+  }, [book.id, cfiCompare])
+
+  /** Save the spot at the top of the screen. Says "exists" if it's already bookmarked. */
+  const addBookmark = useCallback(async (): Promise<'added' | 'exists' | 'failed'> => {
+    const cfi = lastCfi.current
+    const current = engine.current
+    if (!cfi || !current) return 'failed'
+    if (bookmarks.some((b) => b.cfi === cfi)) return 'exists'
+    let range: Range | undefined
+    try {
+      range = current.rendition.getRange(cfi)
+    } catch {
+      range = undefined // no words to show; the bookmark still works
+    }
+    const mark: Bookmark = {
+      id: newBookmarkId(),
+      bookId: book.id,
+      cfi,
+      chapterLabel: currentChapter?.label,
+      excerpt: excerptAt(range),
+      progress: measured ? progress : undefined,
+      createdAt: Date.now(),
+    }
+    try {
+      await store.addBookmark(mark)
+    } catch {
+      return 'failed'
+    }
+    setBookmarks((list) => inBookOrder([...list, mark], cfiCompare))
+    return 'added'
+  }, [book.id, bookmarks, cfiCompare, currentChapter, measured, progress])
+
+  const deleteBookmark = useCallback((mark: Bookmark) => {
+    setBookmarks((list) => list.filter((b) => b.id !== mark.id))
+    void store.removeBookmark(mark.id)
+  }, [])
+
+  const goToBookmark = useCallback((mark: Bookmark) => {
+    setBookmarksOpen(false)
+    void engine.current?.rendition.display(mark.cfi).catch(() => {})
+  }, [])
+
   const pickChapter = useCallback(
     (chapter: ReaderChapter) => {
       setSheetOpen(false)
@@ -563,8 +624,19 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
           onShowChapters={openChapters}
           onGoHome={goHome}
           onLayoutSettled={settleLayout}
+          bookmarkCount={bookmarks.length}
+          onAddBookmark={addBookmark}
+          onShowBookmarks={() => setBookmarksOpen(true)}
         />
       )}
+
+      <BookmarkSheet
+        open={bookmarksOpen}
+        bookmarks={bookmarks}
+        onPick={goToBookmark}
+        onDelete={deleteBookmark}
+        onClose={() => setBookmarksOpen(false)}
+      />
 
       <ChapterSheet
         open={sheetOpen}

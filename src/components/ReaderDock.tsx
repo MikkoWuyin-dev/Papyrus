@@ -26,6 +26,9 @@ import { Button } from '@heroui/react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReaderTheme } from '../lib/readerTheme'
 import {
+  BookmarkIcon,
+  BookmarkPlusIcon,
+  CheckIcon,
   ChevronLeft,
   ChevronRight,
   CloseIcon,
@@ -52,6 +55,10 @@ interface Props {
   onGoHome: () => void
   /** Passed to the settings page: you let go of a slider, so find your place again. */
   onLayoutSettled: () => void
+  bookmarkCount: number
+  /** Save the spot on screen. "exists" means it was already bookmarked. */
+  onAddBookmark: () => Promise<'added' | 'exists' | 'failed'>
+  onShowBookmarks: () => void
 }
 
 export function ReaderDock({
@@ -66,11 +73,23 @@ export function ReaderDock({
   onShowChapters,
   onGoHome,
   onLayoutSettled,
+  bookmarkCount,
+  onAddBookmark,
+  onShowBookmarks,
 }: Props) {
   const menuButton = useRef<HTMLButtonElement>(null)
   const firstItem = useRef<HTMLButtonElement>(null)
   const settingsBack = useRef<HTMLButtonElement>(null)
   const [view, setView] = useState<'menu' | 'settings'>('menu')
+  /** A short "Added" / "Already saved" note after tapping Bookmark this spot. */
+  const [bookmarkNote, setBookmarkNote] = useState<string | null>(null)
+
+  // The note fades after two seconds, and is gone next time the menu opens.
+  useEffect(() => {
+    if (!bookmarkNote) return
+    const timer = setTimeout(() => setBookmarkNote(null), 2000)
+    return () => clearTimeout(timer)
+  }, [bookmarkNote])
 
   // Back to the menu page once the panel has finished sliding away,
   // so the next open starts at the menu.
@@ -168,6 +187,32 @@ export function ReaderDock({
               onShowChapters()
             }}
             isDisabled={!chapterCount}
+          />
+          <MenuItem
+            icon={<BookmarkPlusIcon />}
+            label="Bookmark this spot"
+            detail={
+              bookmarkNote && (
+                <span className="flex items-center gap-1 text-gold-ink" role="status">
+                  {bookmarkNote === 'Added' && <CheckIcon width={16} height={16} />}
+                  {bookmarkNote}
+                </span>
+              )
+            }
+            onPress={() => {
+              void onAddBookmark().then((result) =>
+                setBookmarkNote(result === 'added' ? 'Added' : result === 'exists' ? 'Already saved' : 'Couldn’t save'),
+              )
+            }}
+          />
+          <MenuItem
+            icon={<BookmarkIcon />}
+            label="Bookmarks"
+            detail={bookmarkCount ? String(bookmarkCount) : undefined}
+            onPress={() => {
+              onOpenChange(false)
+              onShowBookmarks()
+            }}
           />
           <MenuItem
             icon={<TextSettingsIcon />}
