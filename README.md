@@ -19,7 +19,7 @@ To try it on your phone over the same Wi‑Fi, run `npm run dev -- --host` and o
 ## Other commands
 
 ```bash
-npm test          # unit tests (storage, settings, colours, progress, chapter list, position saving, bookmarks, auto next)
+npm test          # unit tests (storage, settings, colours, progress, chapter list, position saving, bookmarks, auto next, auto scroll)
 npm run lint      # code style checks
 npm run typecheck # TypeScript checks
 npm run build     # production build into dist/
@@ -39,6 +39,7 @@ npm run build     # production build into dist/
 | `src/components/ReaderDock.tsx` | The floating pill and slide-up menu at the bottom of the reader. |
 | `src/components/ReaderSettings.tsx` | Reading settings inside that menu: size, font, spacing, alignment, indent, colours, reading helpers, progress. |
 | `src/components/ChapterSheet.tsx` | Chapter list (a bottom drawer) with a "go to chapter number" box. |
+| `src/components/AutoScrollBar.tsx` | The auto scroll controls (play/pause, slower, faster, off) above the pill. |
 | `src/components/BookmarkSheet.tsx` | Your bookmarks for the open book: jump to one or delete it. |
 | `src/components/Logo.tsx` | The Thoth ibis logo, coloured for the current theme. |
 | `src/lib/epub.ts` | Reads a book's title, author and cover, and spots DRM-locked files. |
@@ -52,6 +53,7 @@ npm run build     # production build into dist/
 | `src/lib/positionSaver.ts` | Saves your spot at most once a second. |
 | `src/lib/bookmarks.ts` | The words shown for each bookmark, and sorting them into reading order. |
 | `src/lib/autoNext.ts` | Auto next chapter: the 3-second countdown at the end of a chapter. |
+| `src/lib/autoScroll.ts` | Auto scroll: moves the page at a steady speed, pausing when you touch it. |
 | `src/lib/bookId.ts` | Gives each file a stable ID from its contents. |
 
 ## Books and git

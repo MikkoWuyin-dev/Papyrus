@@ -121,3 +121,29 @@ export const ArrowUpIcon = (p: IconProps) => (
     <path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" />
   </svg>
 )
+
+export const PlayIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M7 4.5v15l12.5-7.5z" fill="currentColor" />
+  </svg>
+)
+
+export const PauseIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M8 5v14M16 5v14" strokeWidth={3} />
+  </svg>
+)
+
+export const MinusIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M5 12h14" />
+  </svg>
+)
+
+/** Lines of text with an arrow moving down past them: auto scroll. */
+export const AutoScrollIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M4 5h9M4 10h9M4 15h6" />
+    <path d="M18 4v15M14.5 15.5L18 19l3.5-3.5" />
+  </svg>
+)
