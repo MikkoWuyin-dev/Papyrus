@@ -9,11 +9,12 @@ import { Reader } from './components/Reader'
 import type { ReaderTheme } from './lib/readerTheme'
 import { store, type BookRecord, type ReadingPosition } from './lib/storage'
 import { goHome, useRoute } from './route'
-import { useTheme } from './theme'
+import { useAppAccent, useTheme } from './theme'
 
 export default function App() {
   const route = useRoute()
   const { theme, toggleTheme } = useTheme()
+  useAppAccent(theme)
 
   return route.name === 'read' ? (
     <ReaderScreen key={route.bookId} bookId={route.bookId} theme={theme} onToggleTheme={toggleTheme} />

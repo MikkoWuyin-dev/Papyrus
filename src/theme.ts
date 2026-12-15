@@ -8,6 +8,7 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import type { ReaderTheme } from './lib/readerTheme'
+import { accentFor, useReadingSettings } from './lib/settings'
 
 const KEY = 'papyrus:theme'
 
@@ -41,4 +42,33 @@ export function useTheme() {
   }, [])
 
   return { theme, toggleTheme }
+}
+
+/**
+ * Your accent colour (Reading settings > Accent) for buttons, links and
+ * highlights across the whole app.
+ *
+ * HeroUI paints buttons with the CSS variables --accent and friends. We
+ * set them on <html>, which beats the defaults in index.css. With the
+ * brand colour picked we remove them again, so index.css is in charge.
+ */
+export function useAppAccent(theme: ReaderTheme) {
+  const { accent } = useReadingSettings()
+
+  useEffect(() => {
+    const style = document.documentElement.style
+    const names = ['--accent', '--accent-foreground', '--accent-soft-foreground', '--focus', '--link', '--blue-ink']
+    if (accent === 'brand') {
+      names.forEach((name) => style.removeProperty(name))
+      return
+    }
+    const a = accentFor(accent)
+    const ink = theme === 'dark' ? a.inkDark : a.inkLight
+    style.setProperty('--accent', a.fill)
+    style.setProperty('--accent-foreground', a.onFill)
+    style.setProperty('--accent-soft-foreground', ink)
+    style.setProperty('--focus', ink)
+    style.setProperty('--link', ink)
+    style.setProperty('--blue-ink', ink)
+  }, [accent, theme])
 }

@@ -2,7 +2,7 @@
  * The reader's controls, styled after Vercel's mobile menu.
  *
  * Closed: a small pill floats at the bottom centre of the screen. Its left
- * half jumps to the chapter list ("Chapter 12 of 40"); its right half opens
+ * half opens the contents list; its right half opens
  * the menu. Only the pill sits over the page, so it hides as little text as
  * possible.
  *
@@ -17,12 +17,27 @@
  * The panel stays in the page even when closed, so it can slide out as well
  * as in. While closed it's marked `inert`: invisible to taps, the keyboard
  * and screen readers.
+ *
+ * The panel has two pages: the menu, and Reading settings. On the settings
+ * page the dimmed backdrop gets much lighter, so you can watch the text
+ * change behind the panel while you adjust it.
  */
 import { Button } from '@heroui/react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReaderTheme } from '../lib/readerTheme'
-import { CloseIcon, LibraryIcon, ListIcon, MenuIcon, MoonIcon, SunIcon } from './icons'
+import {
+  ChevronLeft,
+  ChevronRight,
+  CloseIcon,
+  LibraryIcon,
+  ListIcon,
+  MenuIcon,
+  MoonIcon,
+  SunIcon,
+  TextSettingsIcon,
+} from './icons'
 import { Logo } from './Logo'
+import { ReaderSettings } from './ReaderSettings'
 
 interface Props {
   open: boolean
@@ -35,6 +50,8 @@ interface Props {
   onToggleTheme: () => void
   onShowChapters: () => void
   onGoHome: () => void
+  /** Passed to the settings page: you let go of a slider, so find your place again. */
+  onLayoutSettled: () => void
 }
 
 export function ReaderDock({
@@ -48,25 +65,47 @@ export function ReaderDock({
   onToggleTheme,
   onShowChapters,
   onGoHome,
+  onLayoutSettled,
 }: Props) {
   const menuButton = useRef<HTMLButtonElement>(null)
   const firstItem = useRef<HTMLButtonElement>(null)
+  const settingsBack = useRef<HTMLButtonElement>(null)
+  const [view, setView] = useState<'menu' | 'settings'>('menu')
 
-  // Move keyboard focus into the menu when it opens, and close it with Escape.
+  // Back to the menu page once the panel has finished sliding away,
+  // so the next open starts at the menu.
+  useEffect(() => {
+    if (open) return
+    const timer = setTimeout(() => setView('menu'), 350)
+    return () => clearTimeout(timer)
+  }, [open])
+
+  // Move keyboard focus into the panel when it opens or changes page.
   useEffect(() => {
     if (!open) return
-    firstItem.current?.focus()
+    ;(view === 'settings' ? settingsBack : firstItem).current?.focus()
+  }, [open, view])
+
+  // Escape: from settings back to the menu, from the menu closed.
+  useEffect(() => {
+    if (!open) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
+      if (view === 'settings') {
+        setView('menu')
+        return
+      }
       onOpenChange(false)
       menuButton.current?.focus()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open, onOpenChange])
+  }, [open, view, onOpenChange])
 
-  const chapterText =
-    chapterNumber && chapterCount ? `Chapter ${chapterNumber} of ${chapterCount}` : 'Chapters'
+  // Not "Chapter 19 of 81": the contents list also counts the title page,
+  // part pages and so on, so its numbers don't match the book's own
+  // chapter numbers ("Chapter 11: My People"). The top bar shows that name.
+  const chapterText = 'Contents'
 
   return (
     <>
@@ -74,7 +113,7 @@ export function ReaderDock({
       <div
         aria-hidden
         onClick={() => onOpenChange(false)}
-        className={`dock-backdrop fixed inset-0 z-30 bg-black/45 ${open ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+        className={`dock-backdrop fixed inset-0 z-30 ${view === 'settings' ? 'bg-black/10' : 'bg-black/45'} ${open ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
       />
 
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex flex-col items-center px-3 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
@@ -87,6 +126,29 @@ export function ReaderDock({
           inert={!open}
           className={`dock-panel mb-3 w-full max-w-md rounded-3xl border border-border bg-overlay p-2 text-overlay-foreground shadow-overlay ${open ? 'pointer-events-auto translate-y-0 opacity-100' : 'translate-y-6 opacity-0'}`}
         >
+          {view === 'settings' ? (
+            <>
+              <div className="flex items-center gap-1 px-1 pt-1 pb-2">
+                <Button
+                  ref={settingsBack}
+                  variant="ghost"
+                  isIconOnly
+                  aria-label="Back to the menu"
+                  onPress={() => setView('menu')}
+                  className="rounded-full"
+                >
+                  <ChevronLeft />
+                </Button>
+                <h2 className="font-serif text-base font-semibold">Reading settings</h2>
+              </div>
+              <div className="mx-3 mb-2 h-px bg-separator" />
+              {/* Tall settings scroll inside the panel; the pill below stays put. */}
+              <div className="max-h-[min(62dvh,34rem)] overflow-y-auto overscroll-contain">
+                <ReaderSettings theme={theme} onLayoutSettled={onLayoutSettled} />
+              </div>
+            </>
+          ) : (
+            <>
           <div className="flex items-center gap-3 px-3 pt-2 pb-3">
             <Logo width={36} height={36} className="shrink-0" />
             <div className="min-w-0">
@@ -99,13 +161,19 @@ export function ReaderDock({
           <MenuItem
             ref={firstItem}
             icon={<ListIcon />}
-            label="Chapters"
-            detail={chapterNumber ? `${chapterNumber} / ${chapterCount}` : undefined}
+            label="Contents"
+            detail={chapterNumber ? `${chapterNumber} of ${chapterCount}` : undefined}
             onPress={() => {
               onOpenChange(false)
               onShowChapters()
             }}
             isDisabled={!chapterCount}
+          />
+          <MenuItem
+            icon={<TextSettingsIcon />}
+            label="Reading settings"
+            detail={<ChevronRight width={18} height={18} />}
+            onPress={() => setView('settings')}
           />
           <MenuItem
             icon={theme === 'dark' ? <SunIcon /> : <MoonIcon />}
@@ -120,6 +188,8 @@ export function ReaderDock({
               onGoHome()
             }}
           />
+            </>
+          )}
         </section>
 
         {/* The floating pill */}
@@ -159,7 +229,7 @@ interface MenuItemProps {
   ref?: React.Ref<HTMLButtonElement>
   icon: React.ReactNode
   label: string
-  detail?: string
+  detail?: React.ReactNode
   onPress: () => void
   isDisabled?: boolean
 }
@@ -176,7 +246,7 @@ function MenuItem({ ref, icon, label, detail, onPress, isDisabled }: MenuItemPro
     >
       <span className="text-muted">{icon}</span>
       <span className="flex-1 text-left">{label}</span>
-      {detail && <span className="text-sm text-muted tabular-nums">{detail}</span>}
+      {detail && <span className="flex items-center text-sm text-muted tabular-nums">{detail}</span>}
     </Button>
   )
 }
