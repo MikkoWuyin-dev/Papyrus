@@ -13,13 +13,24 @@
  * Right after the chapter's last line comes a card that offers the next
  * chapter. It's part of the page (it scrolls with the text), not floating
  * over it, so it never hides the last lines. See `chapterEnd` below.
+ *
+ * Version 2 adds:
+ * - Reading settings: whenever they change we rebuild the book's CSS
+ *   (lib/readerTheme.ts) and hand it to the engine. Changing the text size
+ *   makes the chapter longer or shorter, so when you let go of a slider we
+ *   jump back to the paragraph you were reading (`settleLayout`).
+ * - Progress: the engine measures the whole book once in the background
+ *   ("locations", see lib/progress.ts) and we keep the result, so "34%"
+ *   is exact from the second time you open the book.
  */
 import { Button, Card, Spinner } from '@heroui/react'
 import ePub, { type Book, type Location, type Rendition } from '@likecoin/epub-ts'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { createPositionSaver } from '../lib/positionSaver'
-import { registerReaderThemes, selectReaderTheme, type ReaderTheme } from '../lib/readerTheme'
+import { estimateProgress, formatPercent, LOCATION_CHARS, scrollFraction } from '../lib/progress'
+import { applyReaderCss, readerCss, type ReaderTheme } from '../lib/readerTheme'
+import { backgroundFor, useReadingSettings } from '../lib/settings'
 import { store, type BookRecord, type ReadingPosition } from '../lib/storage'
 import { chapterForSpineIndex, flattenToc, matchSpineHref, type Chapter } from '../lib/toc'
 import { goHome } from '../route'
@@ -51,7 +62,16 @@ interface Props {
 export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Props) {
   const viewerRef = useRef<HTMLDivElement>(null)
   const engine = useRef<{ book: Book; rendition: Rendition; scroller?: HTMLElement } | null>(null)
-  const themeRef = useRef(theme)
+  const settings = useReadingSettings()
+
+  // The book's CSS, rebuilt whenever a setting or the theme changes.
+  const css = useMemo(() => readerCss(settings, theme, window.location.origin), [settings, theme])
+  const cssRef = useRef(css)
+
+  /** The last spot the engine reported (the top of the screen), as a CFI. */
+  const lastCfi = useRef<string | undefined>(initialPosition?.cfi)
+  /** Where you were when you started changing a setting; we return there when you let go. */
+  const anchorCfi = useRef<string | undefined>(undefined)
 
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [chapters, setChapters] = useState<ReaderChapter[]>([])
@@ -60,6 +80,10 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
   const [atTop, setAtTop] = useState(true)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  /** How far through the book, 0 to 1. */
+  const [progress, setProgress] = useState<number | undefined>(initialPosition?.progress)
+  /** True once the whole book has been measured, so `progress` is exact rather than an estimate. */
+  const [measured, setMeasured] = useState(false)
 
   // A box that lives inside the engine's scroll area, right after the
   // chapter. React draws the end-of-chapter card into it with a portal.
@@ -70,12 +94,24 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
     return el
   })
 
-  // Switch the book's colours when the theme changes. Declared before the
-  // engine effect so the first chapter already gets the right theme.
+  // Settings that move text around (not just recolour it).
+  const layoutKey = [settings.textSize, settings.font, settings.lineHeight, settings.paragraphSpacing, settings.align].join('|')
+  const layoutKeyRef = useRef(layoutKey)
+
+  // Restyle the book when a setting or the theme changes. Declared before
+  // the engine effect so the first chapter already gets the right styles.
   useEffect(() => {
-    themeRef.current = theme
-    if (engine.current) selectReaderTheme(engine.current.rendition, theme)
-  }, [theme])
+    cssRef.current = css
+    const current = engine.current
+    if (!current) return
+    if (layoutKeyRef.current !== layoutKey) {
+      layoutKeyRef.current = layoutKey
+      // Remember where you were before the text moves. Only the first change
+      // of a burst counts (a slider sends many while you drag it).
+      anchorCfi.current ??= lastCfi.current
+    }
+    applyReaderCss(current.rendition, css)
+  }, [css, layoutKey])
 
   // Start the engine for this book, and shut it down when we leave.
   useEffect(() => {
@@ -102,8 +138,7 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
       allowScriptedContent: false, // books can't run JavaScript
     })
     engine.current = { book: epub, rendition }
-    registerReaderThemes(rendition)
-    selectReaderTheme(rendition, themeRef.current)
+    applyReaderCss(rendition, cssRef.current)
 
     const saver = createPositionSaver<ReadingPosition>((p) => store.savePosition(p), {
       isSame: (a, b) => a.cfi === b.cfi,
@@ -136,6 +171,17 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
       measure()
     })
 
+    // Turn a spot in the book into "how far through", exact once measured.
+    let isMeasured = false
+    const progressAt = (cfi: string, spineIndex: number) => {
+      if (isMeasured) {
+        const exact = epub.locations.percentageFromCfi(cfi)
+        if (exact !== null && Number.isFinite(exact)) return exact
+      }
+      const fraction = scroller ? scrollFraction(scroller.scrollTop, scroller.scrollHeight, scroller.clientHeight) : 0
+      return estimateProgress(spineIndex, epub.spine.spineItems.length, fraction)
+    }
+
     const labelFor = (index: number | undefined) =>
       index === undefined ? undefined : chapterForSpineIndex(chapterList, (c) => c.spineIndex, index)?.label
 
@@ -153,15 +199,47 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
       })
 
       placeChapterEnd()
+      lastCfi.current = location.start.cfi
+      const progressNow = progressAt(location.start.cfi, index)
+      setProgress(progressNow)
       saver.update({
         bookId: book.id,
         cfi: location.start.cfi,
         href: location.start.href,
         chapterLabel: labelFor(index),
+        progress: isMeasured ? progressNow : undefined,
         updatedAt: Date.now(),
       })
       measure()
     })
+
+    // Measure the whole book for exact percentages: load the saved
+    // measurement, or make one in the background (the engine works through
+    // the book a chapter at a time, in the browser's idle moments).
+    const measureBook = async () => {
+      const saved = await store.getLocations(book.id)
+      if (!alive) return
+      if (saved && saved.chars === LOCATION_CHARS) {
+        epub.locations.load(saved.data)
+      } else {
+        await epub.locations.generate(LOCATION_CHARS)
+        if (!alive) return
+        void store.saveLocations({ bookId: book.id, data: epub.locations.save(), chars: LOCATION_CHARS })
+      }
+      if (!alive || epub.locations.length() === 0) return
+      isMeasured = true
+      setMeasured(true)
+      // Update the number for where you are right now.
+      const cfi = lastCfi.current
+      const index = epub.spine.get(cfi ?? 0)?.index ?? 0
+      if (cfi) {
+        const exact = progressAt(cfi, index)
+        setProgress(exact)
+        void store.getPosition(book.id).then((p) => {
+          if (alive && p && p.cfi === cfi) void store.savePosition({ ...p, progress: exact })
+        })
+      }
+    }
 
     // Save straight away when the tab is hidden or closed.
     const flush = () => void saver.flush()
@@ -198,7 +276,9 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
         console.warn('Saved position could not be restored, starting from the beginning', err)
         if (alive) await rendition.display()
       }
-      if (alive) setStatus('ready')
+      if (!alive) return
+      setStatus('ready')
+      measureBook().catch((err) => console.warn('Could not measure the book for progress', err))
     })().catch((err) => {
       console.error(err)
       if (alive) setStatus('error')
@@ -217,6 +297,23 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
       mount.remove()
     }
   }, [book.id, data, initialPosition, chapterEnd])
+
+  /**
+   * You let go of a slider (or picked a font): the text has reflowed, so
+   * jump back to the paragraph you were reading. Waits a moment for the
+   * engine to finish resizing the chapter first.
+   */
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const settleLayout = useCallback(() => {
+    clearTimeout(settleTimer.current)
+    settleTimer.current = setTimeout(() => {
+      const cfi = anchorCfi.current
+      anchorCfi.current = undefined
+      const current = engine.current
+      if (cfi && current) void current.rendition.display(cfi).catch(() => {})
+    }, 250)
+  }, [])
+  useEffect(() => () => clearTimeout(settleTimer.current), [])
 
   /** Show a chapter. Whole chapters start at the top. */
   const show = useCallback(async (target: string) => {
@@ -243,17 +340,62 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
   const openChapters = useCallback(() => setSheetOpen(true), [])
   const ready = status === 'ready'
 
+  // Your page colour (Reading settings > Page colour) for the whole reading screen.
+  // Setting --background here re-colours everything inside that uses bg-background.
+  const page = backgroundFor(settings, theme).page
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]')
+    const before = meta?.getAttribute('content')
+    meta?.setAttribute('content', page) // the phone's status bar matches the page
+    return () => {
+      if (before) meta?.setAttribute('content', before)
+    }
+  }, [page])
+
+  // The progress indicator in the top bar, built from your settings.
+  const indicator = [
+    settings.showPercent && progress !== undefined ? (measured ? '' : '~') + formatPercent(progress) : null,
+    settings.showChapter && currentChapter ? `${currentChapter.number}/${chapters.length}` : null,
+  ].filter(Boolean)
+
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-background">
+    <div
+      className="flex h-dvh flex-col overflow-hidden bg-background"
+      style={{ '--background': page, backgroundColor: page } as React.CSSProperties}
+    >
       {/* A slim top bar: back to the library, and where you are in the book. */}
       <header className="relative z-20 flex shrink-0 items-center gap-1 border-b border-separator bg-background/90 px-1 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
         <Button variant="ghost" isIconOnly onPress={goHome} aria-label="Back to your library" className="rounded-full">
           <ChevronLeft />
         </Button>
-        <div className="min-w-0 flex-1 py-1.5 pr-10 text-center">
+        <div className="min-w-0 flex-1 py-1.5 text-center">
           <p className="truncate text-[0.9375rem] leading-tight font-semibold">{currentChapter?.label ?? book.title}</p>
           <p className="truncate text-xs leading-tight text-muted">{book.title}</p>
         </div>
+        {/* Same width as the back button, so the title stays centred. */}
+        <div className="flex w-10 shrink-0 flex-col items-end justify-center pr-2 text-[0.6875rem] leading-tight text-muted tabular-nums">
+          {ready &&
+            indicator.map((text) => (
+              <span key={text} className="whitespace-nowrap">
+                {text}
+              </span>
+            ))}
+        </div>
+        {ready && settings.showProgressBar && progress !== undefined && (
+          <div
+            role="progressbar"
+            aria-label="Progress through the book"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(progress * 100)}
+            className="absolute inset-x-0 -bottom-px h-0.5"
+          >
+            <div
+              className="h-full origin-left bg-accent transition-transform duration-500"
+              style={{ transform: `scaleX(${progress})` }}
+            />
+          </div>
+        )}
       </header>
 
       <main className="relative min-h-0 flex-1">
@@ -335,6 +477,7 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
           onToggleTheme={onToggleTheme}
           onShowChapters={openChapters}
           onGoHome={goHome}
+          onLayoutSettled={settleLayout}
         />
       )}
 
