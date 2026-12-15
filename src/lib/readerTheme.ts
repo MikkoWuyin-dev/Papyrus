@@ -61,6 +61,13 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 ${PROSE} { line-height: ${settings.lineHeight} !important; }
+/*
+ * Chapter titles: without a line height of their own they inherit the
+ * reading one (1.6 and up), which leaves a wide gap between the lines of a
+ * two-line title. :where() keeps this rule at zero weight, so any line
+ * height the book sets for its headings still wins.
+ */
+:where(h1, h2, h3, h4, h5, h6) { line-height: 1.25; text-wrap: balance; }
 body p { margin-top: 0 !important; margin-bottom: ${settings.paragraphSpacing}px !important; }
 body * { background-color: transparent !important; }
 body a, body a * { color: ${link} !important; }

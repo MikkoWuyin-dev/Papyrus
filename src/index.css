@@ -187,6 +187,15 @@ body {
   line-height: normal;
   word-spacing: normal;
 }
+/*
+ * The engine sizes each chapter's iframe to the full width of its scroll
+ * box, scrollbar included. Where scrollbars take up room (laptops, not
+ * phones) that left the page a few pixels too wide and added a sideways
+ * scrollbar under the text. The book only ever scrolls down.
+ */
+.reader-viewer .epub-container {
+  overflow-x: hidden !important;
+}
 
 /*
  * Motion
