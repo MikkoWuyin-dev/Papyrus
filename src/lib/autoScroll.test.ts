@@ -146,4 +146,40 @@ describe('auto scroll', () => {
     expect(frames.pending).toBe(0)
     expect(states.at(-1)).toEqual(['off', undefined])
   })
+
+  it('carries on if the chapter grows after it stopped at the end (a picture finished loading)', () => {
+    let height = 600 // the cover's picture hasn't loaded: nothing to scroll
+    let top = 0
+    const scroller = {
+      get scrollTop() {
+        return top
+      },
+      set scrollTop(value: number) {
+        top = Math.round(Math.min(Math.max(value, 0), height - 600))
+      },
+      get scrollHeight() {
+        return height
+      },
+      clientHeight: 600,
+    }
+    const { auto, frames } = setup(scroller)
+    auto.setSpeed(10) // 80 px a second
+    auto.start()
+    frames.run(2)
+    expect(auto.reason).toBe('end')
+
+    height = 900 // the picture arrived
+    auto.resized()
+    expect(auto.state).toBe('running')
+    frames.run(100, 100)
+    expect(scroller.scrollTop).toBe(300)
+  })
+
+  it("growing doesn't restart it if you paused it", () => {
+    const { auto } = setup(fakeScroller(2000))
+    auto.start()
+    auto.pause('touch')
+    auto.resized()
+    expect(auto.state).toBe('paused')
+  })
 })

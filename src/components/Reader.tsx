@@ -31,6 +31,8 @@
  * - A back-to-top button once you've scrolled down a chapter.
  * - Auto next chapter (lib/autoNext.ts): reach the end and the next chapter
  *   opens after a 3-second countdown shown on the end-of-chapter card.
+ *   Short chapters that fit on the screen, and auto scroll reaching the end,
+ *   count as reaching the end too.
  * - Auto scroll (lib/autoScroll.ts): the page moves by itself. Touching the
  *   page, or opening a menu or sheet, pauses it. While it runs we ask the
  *   phone to keep the screen on (the Screen Wake Lock API).
@@ -205,7 +207,15 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
     // Auto scroll moves the engine's scroll box.
     const scrolling = createAutoScroller({
       getScroller: () => scroller,
-      onState: (state, reason) => alive && setScrollState({ state, reason }),
+      onState: (state, reason) => {
+        if (!alive) return
+        setScrollState({ state, reason })
+        // Auto scroll reached the end: it was scrolling for you, so auto next may count down.
+        if (state === 'paused' && reason === 'end') {
+          measure()
+          auto.arm()
+        }
+      },
     })
     scrolling.setSpeed(settingsStore.get().autoScrollSpeed)
     autoScroll.current = scrolling
@@ -234,6 +244,25 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
       if (scroller && scroller.lastElementChild !== chapterEnd) scroller.appendChild(chapterEnd)
     }
 
+    // A chapter can grow after it appears: the engine resizes its page when
+    // a picture or font finishes loading (a cover page is the usual case).
+    // Growing doesn't send a scroll event, so watch the sizes directly and
+    // re-check where we are. Without this, auto scroll could stop at the
+    // "end" of a cover before its picture loaded, and never move again.
+    const sizes =
+      typeof ResizeObserver === 'undefined'
+        ? undefined
+        : new ResizeObserver(() => {
+            if (!alive) return
+            measure()
+            scrolling.resized()
+          })
+    const watchSizes = () => {
+      if (!scroller || !sizes) return
+      sizes.disconnect()
+      for (const child of scroller.children) sizes.observe(child)
+    }
+
     rendition.on('rendered', () => {
       if (!scroller) {
         scroller = mount.querySelector<HTMLElement>('.epub-container')
@@ -244,6 +273,7 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
         if (engine.current) engine.current.scroller = scroller ?? undefined
       }
       placeChapterEnd()
+      watchSizes()
       auto.chapterShown() // a new chapter: auto next waits for you to scroll again
       scrolling.chapterShown() // auto scroll carries on if it only stopped at the chapter's end
       measure()
@@ -366,6 +396,7 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
       alive = false
       auto.destroy()
       autoNext.current = null
+      sizes?.disconnect()
       scrolling.destroy()
       autoScroll.current = null
       for (const type of ['touchstart', 'pointerdown', 'wheel'] as const) scroller?.removeEventListener(type, interrupt)
@@ -519,6 +550,30 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
   const openChapters = useCallback(() => setSheetOpen(true), [])
   const ready = status === 'ready'
 
+  // The end-of-chapter card's buttons. Each stops a running countdown first,
+  // so it can't open the next chapter while yours is still loading.
+  const goNext = useCallback(() => {
+    if (!neighbours.next) return
+    autoNext.current?.cancel()
+    void show(neighbours.next.href)
+  }, [neighbours.next, show])
+  const goPrevious = useCallback(() => {
+    if (!neighbours.prev) return
+    autoNext.current?.cancel()
+    void show(neighbours.prev.href)
+  }, [neighbours.prev, show])
+  const previousButton = neighbours.prev && (
+    <Button
+      variant="secondary"
+      onPress={goPrevious}
+      aria-label={`Previous chapter: ${neighbours.prev.label}`}
+      className={`h-12 shrink-0 rounded-2xl pr-4 pl-2 text-base font-semibold ${neighbours.next ? '' : 'w-full justify-center'}`}
+    >
+      <ChevronLeft width={20} height={20} className="shrink-0" />
+      Previous
+    </Button>
+  )
+
   // Your page colour (Reading settings > Page colour) for the whole reading screen.
   // Setting --background here re-colours everything inside that uses bg-background.
   const page = backgroundFor(settings, theme).page
@@ -625,28 +680,42 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
             <Card className="gap-3 p-4">
               {neighbours.next ? (
                 <>
+                  {/* The card keeps the same size whether or not it's counting down:
+                      "Stay here" is always there, just hidden when not needed. If the card
+                      grew when the countdown started, the bottom of the page would move,
+                      and that used to make the countdown flicker on and off. */}
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-semibold tracking-wider text-gold-ink uppercase" aria-live="polite">
+                    <p className="truncate text-xs font-semibold tracking-wider text-gold-ink uppercase" aria-live="polite">
                       {countdown === null ? 'End of chapter' : `Next chapter in ${countdown}…`}
                     </p>
-                    {countdown !== null && (
-                      <Button size="sm" variant="tertiary" onPress={() => autoNext.current?.cancel()} className="rounded-full">
-                        Stay here
-                      </Button>
-                    )}
+                    <Button
+                      size="sm"
+                      variant="tertiary"
+                      onPress={() => autoNext.current?.cancel()}
+                      excludeFromTabOrder={countdown === null}
+                      aria-hidden={countdown === null}
+                      className={`shrink-0 rounded-full ${countdown === null ? 'invisible' : ''}`}
+                    >
+                      Stay here
+                    </Button>
                   </div>
-                  <Button
-                    variant="primary"
-                    fullWidth
-                    onPress={() => neighbours.next && void show(neighbours.next.href)}
-                    className="h-12 justify-between rounded-2xl px-4 text-base font-semibold"
-                  >
-                    <span className="truncate">Next: {neighbours.next.label}</span>
-                    <ChevronRight width={20} height={20} className="shrink-0" />
-                  </Button>
+                  <div className="flex gap-2">
+                    {previousButton}
+                    <Button
+                      variant="primary"
+                      onPress={goNext}
+                      className="h-12 min-w-0 flex-1 justify-between rounded-2xl px-4 text-base font-semibold"
+                    >
+                      <span className="truncate">Next: {neighbours.next.label}</span>
+                      <ChevronRight width={20} height={20} className="shrink-0" />
+                    </Button>
+                  </div>
                 </>
               ) : (
-                <p className="py-1 text-center font-serif text-lg">You’ve reached the end of the book.</p>
+                <>
+                  <p className="py-1 text-center font-serif text-lg">You’ve reached the end of the book.</p>
+                  {previousButton}
+                </>
               )}
             </Card>
           </div>,
