@@ -1,6 +1,6 @@
 /**
- * Your reading settings: text size, font, spacing, colours and the
- * progress indicator.
+ * Your reading settings: text size, font, spacing, alignment, colours,
+ * the progress indicator and a few reading helpers.
  *
  * Analogy: a single sticky note on the fridge. Every part of the app reads
  * the same note, and when one part changes it, everyone who's looking is
@@ -93,6 +93,9 @@ export type AccentId = (typeof ACCENTS)[number]['id']
 
 export type TextAlign = 'book' | 'left' | 'justify'
 
+/** First-line indent: keep the book's own, none at all, or a book-style indent. */
+export type ParagraphIndent = 'book' | 'none' | 'indent'
+
 // ---------------------------------------------------------------------------
 // The settings themselves
 // ---------------------------------------------------------------------------
@@ -106,6 +109,7 @@ export interface ReadingSettings {
   /** Gap after each paragraph, in pixels. */
   paragraphSpacing: number
   align: TextAlign
+  indent: ParagraphIndent
   lightBackground: LightBackgroundId
   darkBackground: DarkBackgroundId
   accent: AccentId
@@ -115,6 +119,10 @@ export interface ReadingSettings {
   showChapter: boolean
   /** Progress indicator: a thin line under the top bar that fills as you read. */
   showProgressBar: boolean
+  /** A round "back to the top" button once you've scrolled down a chapter. */
+  showBackToTop: boolean
+  /** Scroll to the end of a chapter and the next one opens by itself after a short countdown. */
+  autoNextChapter: boolean
 }
 
 /** Ranges for the sliders: [smallest, largest, step]. */
@@ -132,15 +140,20 @@ export const DEFAULT_SETTINGS: ReadingSettings = {
   // Left, not the book's own: many books justify their text, which on a
   // narrow phone screen stretches the gaps between words.
   align: 'left',
+  indent: 'book',
   lightBackground: 'mist',
   darkBackground: 'night',
   accent: 'brand',
   showPercent: true,
   showChapter: false,
   showProgressBar: true,
+  showBackToTop: true,
+  // Off by default: a chapter changing by itself would surprise you the first time.
+  autoNextChapter: false,
 }
 
 const ALIGNS: readonly TextAlign[] = ['book', 'left', 'justify']
+const INDENTS: readonly ParagraphIndent[] = ['book', 'none', 'indent']
 
 /** Keep a number inside [min, max] and on the slider's steps (so 1.6000000001 becomes 1.6). */
 export function snap(value: unknown, [min, max, step]: readonly [number, number, number], fallback: number): number {
@@ -168,12 +181,15 @@ export function sanitizeSettings(raw: unknown): ReadingSettings {
     lineHeight: snap(r.lineHeight, RANGES.lineHeight, d.lineHeight),
     paragraphSpacing: snap(r.paragraphSpacing, RANGES.paragraphSpacing, d.paragraphSpacing),
     align: pick(r.align, ALIGNS, d.align),
+    indent: pick(r.indent, INDENTS, d.indent),
     lightBackground: pick(r.lightBackground, ids(LIGHT_BACKGROUNDS), d.lightBackground),
     darkBackground: pick(r.darkBackground, ids(DARK_BACKGROUNDS), d.darkBackground),
     accent: pick(r.accent, ids(ACCENTS), d.accent),
     showPercent: bool(r.showPercent, d.showPercent),
     showChapter: bool(r.showChapter, d.showChapter),
     showProgressBar: bool(r.showProgressBar, d.showProgressBar),
+    showBackToTop: bool(r.showBackToTop, d.showBackToTop),
+    autoNextChapter: bool(r.autoNextChapter, d.autoNextChapter),
   }
 }
 

@@ -21,6 +21,7 @@ import {
   settingsStore,
   useReadingSettings,
   type BackgroundOption,
+  type ParagraphIndent,
   type ReadingSettings,
   type TextAlign,
 } from '../lib/settings'
@@ -115,6 +116,33 @@ export function ReaderSettings({ theme, onLayoutSettled }: Props) {
         </ToggleButtonGroup>
       </Section>
 
+      <Section title="Paragraph indent">
+        <ToggleButtonGroup
+          aria-label="Paragraph indent"
+          selectionMode="single"
+          disallowEmptySelection
+          fullWidth
+          size="sm"
+          selectedKeys={[settings.indent]}
+          onSelectionChange={(keys) => {
+            const [indent] = [...keys] as ParagraphIndent[]
+            if (!indent) return
+            set({ indent })
+            settle()
+          }}
+        >
+          <ToggleButton id="book">Book’s own</ToggleButton>
+          <ToggleButton id="none">
+            <ToggleButtonGroup.Separator />
+            None
+          </ToggleButton>
+          <ToggleButton id="indent">
+            <ToggleButtonGroup.Separator />
+            Indent
+          </ToggleButton>
+        </ToggleButtonGroup>
+      </Section>
+
       <Section title="Page colour" hint={theme === 'dark' ? 'Dark theme' : 'Light theme'}>
         <PageSwatches settings={settings} theme={theme} />
       </Section>
@@ -131,6 +159,22 @@ export function ReaderSettings({ theme, onLayoutSettled }: Props) {
               onSelect={() => set({ accent: accent.id })}
             />
           ))}
+        </div>
+      </Section>
+
+      <Section title="While reading">
+        <div className="space-y-3">
+          <Toggle
+            label="Back-to-top button"
+            isSelected={settings.showBackToTop}
+            onChange={(showBackToTop) => set({ showBackToTop })}
+          />
+          <Toggle
+            label="Auto next chapter"
+            hint="At the end of a chapter, the next opens after 3 seconds"
+            isSelected={settings.autoNextChapter}
+            onChange={(autoNextChapter) => set({ autoNextChapter })}
+          />
         </div>
       </Section>
 
@@ -243,11 +287,22 @@ function NumberSlider({ label, value, range: [min, max, step], format, onChange,
   )
 }
 
-function Toggle({ label, isSelected, onChange }: { label: string; isSelected: boolean; onChange: (on: boolean) => void }) {
+interface ToggleProps {
+  label: string
+  /** A short line under the label saying what the switch does. */
+  hint?: string
+  isSelected: boolean
+  onChange: (on: boolean) => void
+}
+
+function Toggle({ label, hint, isSelected, onChange }: ToggleProps) {
   return (
     <Switch isSelected={isSelected} onChange={onChange} className="w-full">
-      <Switch.Content className="w-full justify-between">
-        <Label className="text-[0.9375rem]">{label}</Label>
+      <Switch.Content className="w-full justify-between gap-3">
+        <span className="flex min-w-0 flex-col">
+          <Label className="text-[0.9375rem]">{label}</Label>
+          {hint && <span className="text-xs text-muted">{hint}</span>}
+        </span>
         <Switch.Control>
           <Switch.Thumb />
         </Switch.Control>

@@ -74,6 +74,20 @@ img, svg, video { max-width: 100% !important; height: auto !important; }
     css.push(`${PROSE} { text-align: justify !important; hyphens: auto !important; -webkit-hyphens: auto !important; }`)
   }
 
+  if (settings.indent === 'none') {
+    css.push(`body p { text-indent: 0 !important; }`)
+  } else if (settings.indent === 'indent') {
+    // 1.5em: the size most printed novels use.
+    css.push(`body p { text-indent: 1.5em !important; }`)
+  }
+
+  // Copy text: some books switch off text selection in their CSS. Long-press
+  // must always select, so the phone's own Copy menu appears.
+  css.push(`
+body, body * { -webkit-user-select: text !important; user-select: text !important; -webkit-touch-callout: default !important; }
+::selection { background-color: ${accent.fill}80 !important; }
+`)
+
   if (theme === 'dark') {
     // Books often hard-code black text. In the dark, everything takes our light text colour.
     css.push(`body *:not(a) { color: inherit !important; border-color: rgba(255, 255, 255, 0.15) !important; }`)

@@ -47,4 +47,14 @@ describe('readerCss', () => {
     expect(css({ accent: 'gold' }, 'light')).toContain('#7d5900')
     expect(css({ accent: 'gold' }, 'dark')).toContain('#ffc629')
   })
+  it('sets the first-line indent only when asked', () => {
+    expect(css()).not.toContain('text-indent') // Book's own is the default
+    expect(css({ indent: 'none' })).toContain('text-indent: 0')
+    expect(css({ indent: 'indent' })).toContain('text-indent: 1.5em')
+  })
+
+  it('always lets you select and copy text, even if the book turns it off', () => {
+    expect(css()).toContain('user-select: text !important')
+    expect(css()).toContain('-webkit-touch-callout: default')
+  })
 })
