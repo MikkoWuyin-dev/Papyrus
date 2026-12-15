@@ -70,27 +70,32 @@
     --logo-ibis: var(--brand-lapis-deep);
     --logo-gold: var(--gold-graphic);
 
+    /* Switches and sliders (see "Controls" below) */
+    --control-off: #8f877b;
+    --control-track: #ddd5c8;
+    --control-thumb: #ffffff;
+
     /* Liquid glass (see .glass below) */
     --glass-edge: rgb(26 23 18 / 0.08);
     --glass-shine: rgb(255 253 248 / 0.9);
     --glass-shadow: 0 10px 30px -14px rgb(26 23 18 / 0.28);
   }
 
-  /* Dark theme: warm near-black surfaces. */
+  /* Dark theme: ink black. Neutral, with no brown or grey cast. */
   .dark,
   [data-theme="dark"] {
-    --background: #0e0d0b;
-    --foreground: #ede8df;
-    --surface: #181613;
-    --surface-secondary: #1d1b17;
-    --surface-tertiary: #25221d;
-    --overlay: #1b1915;
-    --muted: #a39c90;
-    --default: #25221d;
-    --default-foreground: #ede8df;
-    --field-background: #181613;
-    --border: #2f2b25;
-    --separator: #26231e;
+    --background: #09090a;
+    --foreground: #ecebe8;
+    --surface: #121213;
+    --surface-secondary: #161617;
+    --surface-tertiary: #1d1d1f;
+    --overlay: #141415;
+    --muted: #a3a2a6;
+    --default: #1d1d1f;
+    --default-foreground: #ecebe8;
+    --field-background: #121213;
+    --border: #29292c;
+    --separator: #202022;
 
     --accent: var(--brand-lapis-bright);
     --accent-foreground: var(--brand-navy);
@@ -103,6 +108,10 @@
     --gold-ink: var(--brand-gold);
     --logo-ibis: var(--brand-lapis-bright);
     --logo-gold: var(--brand-gold);
+
+    --control-off: #6b6b70;
+    --control-track: #2a2a2d;
+    --control-thumb: #ecebe8;
 
     --glass-edge: rgb(255 255 255 / 0.09);
     --glass-shine: rgb(255 255 255 / 0.07);
@@ -246,4 +255,28 @@ body {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+}
+
+/*
+ * Controls
+ * --------
+ * HeroUI's "off" switch and empty slider track use --default, which is only a
+ * shade away from the settings panel, so an off switch nearly vanished. These
+ * give the off track at least 3:1 against the panel (WCAG 1.4.11), and keep the
+ * knob the same light colour whether a switch is on or off, so "on" reads from
+ * the track colour and the knob's side, not from a knob that changes colour.
+ */
+.switch {
+  --switch-control-bg: var(--control-off);
+  --switch-control-bg-hover: color-mix(in oklab, var(--control-off), var(--foreground) 12%);
+}
+.switch .switch__thumb,
+.switch[data-selected="true"] .switch__thumb {
+  background-color: var(--control-thumb);
+}
+.slider__track {
+  background-color: var(--control-track);
+}
+.slider__thumb::after {
+  background-color: var(--control-thumb);
 }

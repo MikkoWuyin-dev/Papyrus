@@ -82,7 +82,7 @@ export function BookCover({
         colours above it stay as they are.
       */}
       <div className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/60 to-transparent" />
-      <span className="relative line-clamp-4 font-serif text-xs leading-tight font-semibold text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.4)]">
+      <span className="relative line-clamp-4 font-serif text-xs leading-tight font-semibold text-balance text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.4)]">
         {title}
       </span>
     </div>

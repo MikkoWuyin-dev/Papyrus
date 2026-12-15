@@ -8,7 +8,7 @@
     .ibis-line { fill: none; stroke: #1E3A7A; }
     .gold { fill: #9A6F12; }
     @media (prefers-color-scheme: dark) {
-      .tile { fill: #181613; }
+      .tile { fill: #121213; }
       .ibis { fill: #8EABFF; }
       .ibis-line { stroke: #8EABFF; }
       .gold { fill: #E0B04A; }

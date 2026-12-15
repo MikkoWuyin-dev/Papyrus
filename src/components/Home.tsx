@@ -57,7 +57,11 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   /** The book waiting for you to confirm "Remove", if any. */
+  // The book the "Remove?" dialog is about. It stays set while the dialog fades
+  // out, so the closing dialog doesn't flash empty quotes; `removeOpen` is what
+  // opens and closes it.
   const [removing, setRemoving] = useState<BookRecord | null>(null)
+  const [removeOpen, setRemoveOpen] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -106,7 +110,7 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
   async function confirmRemove() {
     if (!removing) return
     await store.removeBook(removing.id)
-    setRemoving(null)
+    setRemoveOpen(false)
     setEntries(await loadEntries())
   }
 
@@ -146,7 +150,7 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
         </div>
       </header>
 
-      <h1 className="mt-6 mb-6 text-3xl leading-tight font-bold tracking-tight">Your library</h1>
+      <h1 className="mt-6 mb-6 font-serif text-3xl leading-tight font-bold">Your library</h1>
 
       <input
         ref={fileInput}
@@ -203,7 +207,10 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
                     variant="ghost"
                     isIconOnly
                     aria-label={`Remove ${book.title}`}
-                    onPress={() => setRemoving(book)}
+                    onPress={() => {
+                      setRemoving(book)
+                      setRemoveOpen(true)
+                    }}
                     className="text-muted"
                   >
                     <TrashIcon width={18} height={18} />
@@ -216,12 +223,12 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
       </ul>
 
       {/* "Are you sure?" before removing a book from this device. */}
-      <AlertDialog.Backdrop isOpen={removing !== null} onOpenChange={(open) => !open && setRemoving(null)}>
+      <AlertDialog.Backdrop isOpen={removeOpen} onOpenChange={setRemoveOpen}>
         <AlertDialog.Container>
           <AlertDialog.Dialog className="glass-strong sm:max-w-[400px]">
             <AlertDialog.Header>
               <AlertDialog.Icon status="danger" />
-              <AlertDialog.Heading>Remove this book?</AlertDialog.Heading>
+              <AlertDialog.Heading className="font-serif text-lg font-semibold">Remove this book?</AlertDialog.Heading>
             </AlertDialog.Header>
             <AlertDialog.Body>
               <p>
