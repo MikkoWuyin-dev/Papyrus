@@ -60,4 +60,10 @@ describe('readerCss', () => {
     expect(css()).toContain('user-select: text !important')
     expect(css()).toContain('-webkit-touch-callout: default')
   })
+
+  it('gives chapter titles a tighter line height that the book can still override', () => {
+    // Zero weight (:where) and no !important, so a book's own heading styles win.
+    expect(css()).toContain(':where(h1, h2, h3, h4, h5, h6) { line-height: 1.25;')
+    expect(css()).not.toMatch(/h1[^{]*\{[^}]*line-height: 1\.25 !important/)
+  })
 })

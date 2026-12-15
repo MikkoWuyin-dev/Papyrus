@@ -30,12 +30,12 @@ export function BookmarkSheet({ open, bookmarks, onPick, onDelete, onClose }: Pr
             <Drawer.CloseTrigger aria-label="Close bookmarks" className="static shrink-0" />
           </Drawer.Header>
 
-          <Drawer.Body className="min-h-0 flex-1 px-0">
+          <Drawer.Body className="min-h-0 flex-1">
             {bookmarks.length === 0 ? (
               <div className="flex flex-col items-center gap-2 px-6 py-10 text-center text-muted">
                 <BookmarkIcon width={32} height={32} className="text-gold-graphic" />
                 <p className="font-serif text-base text-foreground">No bookmarks yet</p>
-                <p className="text-sm">Open the menu and tap Bookmark this spot to save where you are.</p>
+                <p className="max-w-xs text-sm text-balance">Open the menu and tap Bookmark this spot to save where you are.</p>
               </div>
             ) : (
               <ul className="pb-[max(env(safe-area-inset-bottom),0.5rem)]">
@@ -47,7 +47,7 @@ export function BookmarkSheet({ open, bookmarks, onPick, onDelete, onClose }: Pr
                       className="press min-w-0 flex-1 rounded-xl px-3 py-3 text-left hover:bg-default active:bg-default"
                     >
                       <span className="flex items-baseline justify-between gap-3">
-                        <span className="truncate font-semibold">{mark.chapterLabel ?? 'Bookmark'}</span>
+                        <span className="truncate text-[0.9375rem] font-semibold text-foreground">{mark.chapterLabel ?? 'Bookmark'}</span>
                         {mark.progress !== undefined && (
                           <span className="shrink-0 text-xs text-gold-ink tabular-nums">{formatPercent(mark.progress)}</span>
                         )}

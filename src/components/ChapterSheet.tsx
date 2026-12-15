@@ -48,6 +48,10 @@ export function ChapterSheet({ open, chapters, currentNumber, onPick, onClose }:
     onPick(chapters[n - 1])
   }
 
+  // The number column is as wide as the longest number ("9" or "120"), so
+  // short lists don't start with an empty gap before every title.
+  const numberWidth = `${String(chapters.length).length}ch`
+
   return (
     <Drawer.Backdrop isOpen={open} onOpenChange={(isOpen) => !isOpen && onClose()} variant="opaque">
       <Drawer.Content placement="bottom">
@@ -59,6 +63,7 @@ export function ChapterSheet({ open, chapters, currentNumber, onPick, onClose }:
             <Drawer.CloseTrigger aria-label="Close contents" className="static shrink-0" />
           </Drawer.Header>
 
+          {/* The number box stays put while the list scrolls under the hairline below it. */}
           <form onSubmit={go} className="flex items-end gap-2 px-1 pb-3">
             <TextField
               className="min-w-0 flex-1"
@@ -87,8 +92,9 @@ export function ChapterSheet({ open, chapters, currentNumber, onPick, onClose }:
             </p>
           )}
 
-          <Drawer.Body className="min-h-0 flex-1 px-0">
-            <ol className="pb-[max(env(safe-area-inset-bottom),0.5rem)]">
+          <Drawer.Body className="min-h-0 flex-1 border-t border-separator pt-2">
+            {/* The side padding lines the rows up with the edges of the number box above. */}
+            <ol className="px-1 pb-[max(env(safe-area-inset-bottom),0.5rem)]">
               {chapters.map((chapter) => {
                 const isCurrent = chapter.number === currentNumber
                 return (
@@ -98,11 +104,12 @@ export function ChapterSheet({ open, chapters, currentNumber, onPick, onClose }:
                       type="button"
                       onClick={() => onPick(chapter)}
                       aria-current={isCurrent ? 'true' : undefined}
-                      className={`press flex w-full items-baseline gap-3 rounded-xl px-3 py-3 text-left hover:bg-default active:bg-default ${isCurrent ? 'bg-accent-soft font-semibold text-blue-ink' : ''}`}
+                      className={`press flex w-full items-baseline gap-3 rounded-xl px-3 py-3 text-left text-[0.9375rem] hover:bg-default active:bg-default ${isCurrent ? 'bg-accent-soft font-semibold text-blue-ink' : 'text-foreground'}`}
                       style={{ paddingLeft: `${0.75 + chapter.depth * 1}rem` }}
                     >
                       <span
-                        className={`w-8 shrink-0 text-right text-sm tabular-nums ${isCurrent ? 'text-gold-ink' : 'text-muted'}`}
+                        className={`shrink-0 text-right text-sm tabular-nums ${isCurrent ? 'text-gold-ink' : 'text-muted'}`}
+                        style={{ minWidth: numberWidth }}
                       >
                         {chapter.number}
                       </span>

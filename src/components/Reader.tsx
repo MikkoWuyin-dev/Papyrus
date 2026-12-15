@@ -66,6 +66,7 @@ import { ChapterSheet } from './ChapterSheet'
 import { ArrowUpIcon, ChevronLeft, ChevronRight } from './icons'
 import { LogoLoader } from './LogoLoader'
 import { ReaderDock } from './ReaderDock'
+import { ScreenNotice } from './ScreenNotice'
 
 /** A TOC chapter we've matched to a file in the book. */
 export interface ReaderChapter extends Chapter {
@@ -622,15 +623,17 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
     autoNext.current?.cancel()
     void show(neighbours.prev.href)
   }, [neighbours.prev, show])
+  // Going back is the quiet option on the card: a plain text button under
+  // the main one, so your eye lands on Next (or, at the end, on the library).
   const previousButton = neighbours.prev && (
     <Button
-      variant="secondary"
+      variant="ghost"
       onPress={goPrevious}
       aria-label={`Previous chapter: ${neighbours.prev.label}`}
-      className={`h-12 shrink-0 rounded-2xl pr-4 pl-2 text-base font-semibold ${neighbours.next ? '' : 'w-full justify-center'}`}
+      className="-mx-1 h-11 min-w-0 justify-start gap-1.5 self-stretch rounded-xl px-2 text-sm font-medium text-muted"
     >
-      <ChevronLeft width={20} height={20} className="shrink-0" />
-      Previous
+      <ChevronLeft width={18} height={18} className="shrink-0" />
+      <span className="truncate">Previous: {neighbours.prev.label}</span>
     </Button>
   )
 
@@ -714,13 +717,8 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
           </div>
         )}
         {status === 'error' && (
-          <div className="absolute inset-0 grid place-items-center p-8 text-center">
-            <div>
-              <p className="font-serif text-lg font-semibold">Papyrus couldn’t open this book.</p>
-              <Button variant="primary" onPress={goHome} className="mt-4">
-                Back to your library
-              </Button>
-            </div>
+          <div className="absolute inset-0 grid place-items-center p-8">
+            <ScreenNotice message="Papyrus couldn’t open this book." />
           </div>
         )}
 
@@ -769,21 +767,27 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
                       Stay here
                     </Button>
                   </div>
-                  <div className="flex gap-2">
-                    {previousButton}
-                    <Button
-                      variant="primary"
-                      onPress={goNext}
-                      className="h-12 min-w-0 flex-1 justify-between rounded-2xl px-4 text-base font-semibold"
-                    >
-                      <span className="truncate">Next: {neighbours.next.label}</span>
-                      <ChevronRight width={20} height={20} className="shrink-0" />
-                    </Button>
-                  </div>
+                  {/* The way on, full width: the next chapter's name gets two lines
+                      instead of being cut off after a few words. */}
+                  <Button
+                    variant="primary"
+                    onPress={goNext}
+                    className="h-auto min-h-14 w-full justify-between gap-3 rounded-2xl py-2.5 pr-3 pl-4 text-left whitespace-normal"
+                  >
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className="text-xs leading-tight font-medium opacity-80">Next chapter</span>
+                      <span className="line-clamp-2 text-base leading-snug font-semibold">{neighbours.next.label}</span>
+                    </span>
+                    <ChevronRight width={20} height={20} className="shrink-0" />
+                  </Button>
+                  {previousButton}
                 </>
               ) : (
                 <>
-                  <p className="py-1 text-center font-serif text-lg">You’ve reached the end of the book.</p>
+                  <p className="pt-1 text-center font-serif text-lg text-balance">You’ve reached the end of the book.</p>
+                  <Button variant="primary" onPress={goHome} className="h-12 w-full rounded-2xl text-base font-semibold">
+                    Back to your library
+                  </Button>
                   {previousButton}
                 </>
               )}
@@ -792,7 +796,7 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
           chapterEnd,
         )}
 
-      {/* Back to the top of the chapter: bottom right, level with the pill. */}
+      {/* Back to the top of the chapter: bottom right, level with the pill and the same height (52px). */}
       {ready && settings.showBackToTop && (
         <div className="pointer-events-none fixed right-3 bottom-0 z-30 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
           <Button
@@ -801,7 +805,7 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
             aria-label="Back to the top of the chapter"
             excludeFromTabOrder={!scrolledDown || menuOpen}
             onPress={backToTop}
-            className={`glass size-12 rounded-full text-overlay-foreground transition duration-200 motion-reduce:translate-y-0 motion-reduce:transition-opacity ${scrolledDown && !menuOpen ? 'pointer-events-auto translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}
+            className={`glass size-13 rounded-full text-overlay-foreground transition duration-200 motion-reduce:translate-y-0 motion-reduce:transition-opacity ${scrolledDown && !menuOpen ? 'pointer-events-auto translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}
           >
             <ArrowUpIcon />
           </Button>
