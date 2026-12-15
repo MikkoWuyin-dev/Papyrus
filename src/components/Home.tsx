@@ -171,10 +171,10 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
           <Logo width={72} height={72} />
           <p className="mt-4 font-serif text-xl font-semibold">No books yet</p>
           <p className="mt-1 max-w-xs text-sm text-muted">
-            Open a DRM-free EPUB. It stays on this device and never gets uploaded.
+            Add a DRM-free EPUB file. It stays on this device and never gets uploaded.
           </p>
           <Button variant="primary" onPress={pickFile} isPending={busy} className="mt-6">
-            {busy ? 'Opening…' : 'Open an EPUB'}
+            {busy ? 'Opening…' : 'Add your first book'}
           </Button>
         </Card>
       )}
@@ -186,7 +186,7 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
               <button
                 type="button"
                 onClick={() => openBook(book.id)}
-                className="w-20 shrink-0 rounded-md active:opacity-80"
+                className="w-20 shrink-0 self-start rounded-md outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:opacity-80"
                 aria-label={`Open ${book.title}`}
               >
                 <BookCover id={book.id} title={book.title} image={cover} />
@@ -196,11 +196,10 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
                 {book.author && <p className="mt-0.5 truncate text-sm text-muted">{book.author}</p>}
                 <ReadingProgress position={position} />
                 <div className="mt-auto flex items-center gap-2 pt-3">
-                  <Button size="sm" variant="primary" onPress={() => openBook(book.id)}>
+                  <Button variant="primary" onPress={() => openBook(book.id)}>
                     {position ? 'Continue reading' : 'Start reading'}
                   </Button>
                   <Button
-                    size="sm"
                     variant="ghost"
                     isIconOnly
                     aria-label={`Remove ${book.title}`}

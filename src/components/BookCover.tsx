@@ -76,7 +76,13 @@ export function BookCover({
       aria-hidden
     >
       <div className="absolute inset-y-0 left-0 w-1.5 bg-black/15" />
-      <span className="line-clamp-4 font-serif text-[0.7rem] leading-tight font-semibold text-white/95">
+      {/*
+        White text on the paler gradients (baby blue, gold) is too faint to
+        read, so a soft shadow rises from the bottom behind the title. The
+        colours above it stay as they are.
+      */}
+      <div className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/60 to-transparent" />
+      <span className="relative line-clamp-4 font-serif text-xs leading-tight font-semibold text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.4)]">
         {title}
       </span>
     </div>

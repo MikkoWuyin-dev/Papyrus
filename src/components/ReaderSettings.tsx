@@ -95,7 +95,6 @@ export function ReaderSettings({ theme, onLayoutSettled }: Props) {
           selectionMode="single"
           disallowEmptySelection
           fullWidth
-          size="sm"
           selectedKeys={[settings.align]}
           onSelectionChange={(keys) => {
             const [align] = [...keys] as TextAlign[]
@@ -122,7 +121,6 @@ export function ReaderSettings({ theme, onLayoutSettled }: Props) {
           selectionMode="single"
           disallowEmptySelection
           fullWidth
-          size="sm"
           selectedKeys={[settings.indent]}
           onSelectionChange={(keys) => {
             const [indent] = [...keys] as ParagraphIndent[]
