@@ -285,7 +285,6 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
                   aria-label="Show books as"
                   selectionMode="single"
                   disallowEmptySelection
-                  size="sm"
                   selectedKeys={[view]}
                   onSelectionChange={(keys) => {
                     const [next] = [...keys] as LibraryView[]
@@ -319,7 +318,7 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
                         <ReadingProgress position={position} animate={riseIn} />
                         <div className="mt-auto flex items-center gap-1 pt-2.5">
                           <Button variant="secondary" size="sm" onPress={() => openBook(book.id)}>
-                            {position?.progress ? 'Continue' : 'Start reading'}
+                            {position?.progress ? 'Continue reading' : 'Start reading'}
                           </Button>
                           <RemoveButton title={book.title} onPress={() => askRemove(book)} className="ml-auto" />
                         </div>
