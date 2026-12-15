@@ -147,3 +147,10 @@ export const AutoScrollIcon = (p: IconProps) => (
     <path d="M18 4v15M14.5 15.5L18 19l3.5-3.5" />
   </svg>
 )
+
+export const InstallIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M12 4v11M7.5 10.5L12 15l4.5-4.5" />
+    <path d="M5 19h14" />
+  </svg>
+)
