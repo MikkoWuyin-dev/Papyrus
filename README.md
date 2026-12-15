@@ -19,7 +19,7 @@ To try it on your phone over the same Wi‑Fi, run `npm run dev -- --host` and o
 ## Other commands
 
 ```bash
-npm test          # unit tests (storage, settings, colours, progress, chapter list, position saving, bookmarks, auto next, auto scroll)
+npm test          # unit tests (storage, settings, colours, progress, chapter list, position saving, bookmarks, auto next, auto scroll, install button)
 npm run lint      # code style checks
 npm run typecheck # TypeScript checks
 npm run build     # production build into dist/
@@ -41,6 +41,7 @@ npm run build     # production build into dist/
 | `src/components/ChapterSheet.tsx` | Chapter list (a bottom drawer) with a "go to chapter number" box. |
 | `src/components/AutoScrollBar.tsx` | The auto scroll controls (play/pause, slower, faster, off) above the pill. |
 | `src/components/BookmarkSheet.tsx` | Your bookmarks for the open book: jump to one or delete it. |
+| `src/components/AppUpdates.tsx` | The "works offline now" and "new version ready" notes on the library screen. |
 | `src/components/Logo.tsx` | The Thoth ibis logo, coloured for the current theme. |
 | `src/lib/epub.ts` | Reads a book's title, author and cover, and spots DRM-locked files. |
 | `src/lib/readerTheme.ts` | Turns your reading settings into the CSS injected into the book's pages. |
@@ -54,7 +55,24 @@ npm run build     # production build into dist/
 | `src/lib/bookmarks.ts` | The words shown for each bookmark, and sorting them into reading order. |
 | `src/lib/autoNext.ts` | Auto next chapter: the 3-second countdown at the end of a chapter. |
 | `src/lib/autoScroll.ts` | Auto scroll: moves the page at a steady speed, pausing when you touch it. |
+| `src/lib/install.ts` | The Install button: keeps Chrome's install offer until you tap it. |
 | `src/lib/bookId.ts` | Gives each file a stable ID from its contents. |
+
+## Install and offline
+
+Papyrus is a Progressive Web App (set up in `vite.config.ts` with `vite-plugin-pwa`).
+
+- **Install:** on Android Chrome, tap the download icon on the library screen (or Chrome's
+  menu > Install app). On iPhone, Safari > Share > Add to Home Screen.
+- **Offline:** after the first visit, a service worker keeps a copy of the whole app (code,
+  styles, fonts, icons). Books already live in IndexedDB on the device. So the app and every
+  book you've added open with no connection.
+- **Still needs the network:** the very first visit, and fetching a new version. Updates
+  download in the background and wait for you to tap **Update**, so the page never reloads
+  while you read.
+- Icons are `public/pwa-*.png`, `maskable-512x512.png` and `apple-touch-icon-180x180.png`,
+  made from `logo-dark.svg` on navy.
+- The service worker only runs in a build (`npm run build && npm run preview`), not `npm run dev`.
 
 ## Books and git
 

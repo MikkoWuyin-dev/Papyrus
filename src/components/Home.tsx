@@ -10,10 +10,11 @@ import { bookIdFor } from '../lib/bookId'
 import { readBookInfo, readCover } from '../lib/epub'
 import { formatPercent } from '../lib/progress'
 import type { ReaderTheme } from '../lib/readerTheme'
+import { installer, useCanInstall } from '../lib/install'
 import { requestPersistentStorage, store, type BookRecord, type ReadingPosition } from '../lib/storage'
 import { openBook } from '../route'
 import { BookCover } from './BookCover'
-import { MoonIcon, PlusIcon, SunIcon, TrashIcon } from './icons'
+import { InstallIcon, MoonIcon, PlusIcon, SunIcon, TrashIcon } from './icons'
 import { Logo } from './Logo'
 
 interface Entry {
@@ -110,6 +111,7 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
   }
 
   const pickFile = () => fileInput.current?.click()
+  const canInstall = useCanInstall()
 
   return (
     <div className="mx-auto min-h-dvh max-w-2xl px-5 pt-[max(env(safe-area-inset-top),1rem)] pb-16">
@@ -117,6 +119,17 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
         <Logo width={40} height={40} className="-ml-1" />
         <span className="font-serif text-xl font-semibold tracking-tight">Papyrus</span>
         <div className="ml-auto flex items-center gap-1">
+          {canInstall && (
+            <Button
+              variant="ghost"
+              isIconOnly
+              onPress={() => void installer.install()}
+              aria-label="Install Papyrus on this device"
+              className="rounded-full"
+            >
+              <InstallIcon />
+            </Button>
+          )}
           <Button
             variant="ghost"
             isIconOnly
