@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react'
 import { AppUpdates } from './components/AppUpdates'
 import { Home } from './components/Home'
 import { Reader } from './components/Reader'
+import { fontCache } from './lib/fontCache'
 import type { ReaderTheme } from './lib/readerTheme'
 import { store, type BookRecord, type ReadingPosition } from './lib/storage'
 import { goHome, useRoute } from './route'
@@ -45,6 +46,9 @@ function ReaderScreen({ bookId, theme, onToggleTheme }: { bookId: string; theme:
         store.getBook(bookId),
         store.getBookFile(bookId),
         store.getPosition(bookId),
+        // Give the in-memory font copies a moment to be ready, so the first
+        // chapter already uses them (lib/fontCache.ts). Normally instant.
+        fontCache.ready(1500),
       ])
       if (!alive) return
       if (!book || !data) {

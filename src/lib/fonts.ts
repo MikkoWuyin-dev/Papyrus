@@ -55,16 +55,32 @@ for (const style of ['normal', 'italic'] as const) {
   }
 }
 
-/** @font-face rules pointing at `${baseUrl}/fonts/...`. Pass the site's address (e.g. location.origin). */
-export function fontFaceCss(baseUrl: string): string {
-  const base = baseUrl.replace(/\/$/, '')
+/** Every font file we ship, once each (the names inside public/fonts/). */
+export const FONT_FILES: readonly string[] = [...new Set(FACES.map((f) => f.file))]
+
+/** Where a font file lives: either the site's address, or a function that gives each file's address. */
+export type FontSource = string | ((file: string) => string)
+
+/** The normal web address of a font file, e.g. https://papyrus-reader.vercel.app/fonts/x.woff2 */
+export function fontFileUrl(baseUrl: string, file: string): string {
+  return `${baseUrl.replace(/\/$/, '')}/fonts/${file}`
+}
+
+/**
+ * @font-face rules for every bundled font. Pass the site's address
+ * (e.g. location.origin), or a function that returns each file's address
+ * (the reader passes one that hands out the in-memory copies, see
+ * lib/fontCache.ts).
+ */
+export function fontFaceCss(source: FontSource): string {
+  const urlFor = typeof source === 'string' ? (file: string) => fontFileUrl(source, file) : source
   return FACES.map(
     (f) => `@font-face {
   font-family: "${f.family}";
   font-style: ${f.style};
   font-weight: ${f.weight};
   font-display: swap;
-  src: url("${base}/fonts/${f.file}") format("woff2");
+  src: url("${urlFor(f.file)}") format("woff2");
   unicode-range: ${f.range};
 }`,
   ).join('\n')

@@ -17,7 +17,7 @@
  * sheet that we rewrite, there's never a stale rule left behind.
  */
 import type { Rendition } from '@likecoin/epub-ts'
-import { fontFaceCss } from './fonts'
+import { fontFaceCss, type FontSource } from './fonts'
 import { accentFor, backgroundFor, fontFor, type ReadingSettings } from './settings'
 
 export type ReaderTheme = 'light' | 'dark'
@@ -25,7 +25,12 @@ export type ReaderTheme = 'light' | 'dark'
 /** Elements that hold running text. Headings are left alone so chapter titles keep the book's look. */
 const PROSE = 'body p, body li, body blockquote, body dd, body dt'
 
-export function readerCss(settings: ReadingSettings, theme: ReaderTheme, fontBaseUrl: string): string {
+/**
+ * `fonts` says where the font files are: the site's address, or a function
+ * giving each file's address (the reader uses in-memory copies, so a
+ * chapter opened with no connection still gets its font).
+ */
+export function readerCss(settings: ReadingSettings, theme: ReaderTheme, fonts: FontSource): string {
   const background = backgroundFor(settings, theme)
   const accent = accentFor(settings.accent)
   const link = theme === 'dark' ? accent.inkDark : accent.inkLight
@@ -33,7 +38,7 @@ export function readerCss(settings: ReadingSettings, theme: ReaderTheme, fontBas
   const css: string[] = []
 
   // Only include the font files when a bundled font is picked.
-  if (font.family?.includes('Papyrus ')) css.push(fontFaceCss(fontBaseUrl))
+  if (font.family?.includes('Papyrus ')) css.push(fontFaceCss(fonts))
 
   css.push(`
 html, body { background: transparent !important; }
