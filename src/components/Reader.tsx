@@ -10,18 +10,22 @@
  *   (`engine`), not in state, so React re-renders never rebuild it.
  *
  * Flow is "scrolled-doc": one chapter at a time, scrolling down through it.
- * When you reach the bottom, a card offers the next chapter.
+ * Right after the chapter's last line comes a card that offers the next
+ * chapter. It's part of the page (it scrolls with the text), not floating
+ * over it, so it never hides the last lines. See `chapterEnd` below.
  */
+import { Button, Card, Spinner } from '@heroui/react'
 import ePub, { type Book, type Location, type Rendition } from '@likecoin/epub-ts'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { createPositionSaver } from '../lib/positionSaver'
 import { registerReaderThemes, selectReaderTheme, type ReaderTheme } from '../lib/readerTheme'
 import { store, type BookRecord, type ReadingPosition } from '../lib/storage'
 import { chapterForSpineIndex, flattenToc, matchSpineHref, type Chapter } from '../lib/toc'
 import { goHome } from '../route'
 import { ChapterSheet } from './ChapterSheet'
-import { IconButton } from './IconButton'
-import { ChevronLeft, ChevronRight, ListIcon, MoonIcon, SunIcon } from './icons'
+import { ChevronLeft, ChevronRight } from './icons'
+import { ReaderDock } from './ReaderDock'
 
 /** A TOC chapter we've matched to a file in the book. */
 export interface ReaderChapter extends Chapter {
@@ -53,8 +57,18 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
   const [chapters, setChapters] = useState<ReaderChapter[]>([])
   const [spineIndex, setSpineIndex] = useState<number | null>(null)
   const [neighbours, setNeighbours] = useState<{ prev?: Neighbour; next?: Neighbour }>({})
-  const [edges, setEdges] = useState({ atTop: true, atBottom: false })
+  const [atTop, setAtTop] = useState(true)
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+
+  // A box that lives inside the engine's scroll area, right after the
+  // chapter. React draws the end-of-chapter card into it with a portal.
+  // (A portal = "render this React content into that DOM node over there".)
+  const [chapterEnd] = useState(() => {
+    const el = document.createElement('div')
+    el.className = 'chapter-end'
+    return el
+  })
 
   // Switch the book's colours when the theme changes. Declared before the
   // engine effect so the first chapter already gets the right theme.
@@ -78,7 +92,6 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
     let alive = true
     let chapterList: ReaderChapter[] = []
     let scroller: HTMLElement | null = null
-    const timers: number[] = []
 
     const epub = ePub(data)
     const rendition = epub.renderTo(mount, {
@@ -96,12 +109,21 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
       isSame: (a, b) => a.cfi === b.cfi,
     })
 
-    // Are we at the top or bottom of the chapter? Drives the two buttons.
+    // Are we at the top of the chapter? Shows the "previous chapter" pill.
     const measure = () => {
-      if (!scroller) return
-      const atTop = scroller.scrollTop <= 8
-      const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 32
-      setEdges((prev) => (prev.atTop === atTop && prev.atBottom === atBottom ? prev : { atTop, atBottom }))
+      if (scroller) setAtTop(scroller.scrollTop <= 8)
+    }
+
+    // The engine puts each chapter in its own box inside `scroller` and
+    // adds new boxes at the end. Moving our end-of-chapter box to the end
+    // again after every chapter keeps it below the text.
+    //
+    // Why not just leave room at the bottom of the chapter page instead?
+    // We tried (v1 gave the page 10rem of bottom padding), but the engine
+    // sizes each page to where the last line of text ends, so that padding
+    // was cut off and the old floating card covered the last lines.
+    const placeChapterEnd = () => {
+      if (scroller && scroller.lastElementChild !== chapterEnd) scroller.appendChild(chapterEnd)
     }
 
     rendition.on('rendered', () => {
@@ -110,9 +132,8 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
         scroller?.addEventListener('scroll', measure, { passive: true })
         if (engine.current) engine.current.scroller = scroller ?? undefined
       }
-      // The chapter's height settles after fonts and images load.
+      placeChapterEnd()
       measure()
-      timers.push(window.setTimeout(measure, 150), window.setTimeout(measure, 800))
     })
 
     const labelFor = (index: number | undefined) =>
@@ -131,6 +152,7 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
         next: next?.href ? { href: next.href, label: labelFor(next.index) ?? 'Next chapter' } : undefined,
       })
 
+      placeChapterEnd()
       saver.update({
         bookId: book.id,
         cfi: location.start.cfi,
@@ -187,14 +209,14 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
       void saver.flush()
       window.removeEventListener('pagehide', flush)
       document.removeEventListener('visibilitychange', onVisibility)
-      timers.forEach((t) => window.clearTimeout(t))
       scroller?.removeEventListener('scroll', measure)
       engine.current = null
       rendition.destroy()
       epub.destroy()
+      chapterEnd.remove()
       mount.remove()
     }
-  }, [book.id, data, initialPosition])
+  }, [book.id, data, initialPosition, chapterEnd])
 
   /** Show a chapter. Whole chapters start at the top. */
   const show = useCallback(async (target: string) => {
@@ -218,90 +240,103 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
   )
   const closeSheet = useCallback(() => setSheetOpen(false), [])
 
+  const openChapters = useCallback(() => setSheetOpen(true), [])
   const ready = status === 'ready'
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden">
-      <header className="relative z-20 flex shrink-0 items-center gap-1 border-b border-black/5 bg-white/90 px-1 pt-[env(safe-area-inset-top)] backdrop-blur-xl dark:border-white/10 dark:bg-[#121212]/90">
-        <IconButton onClick={goHome} aria-label="Back to your books">
+    <div className="flex h-dvh flex-col overflow-hidden bg-background">
+      {/* A slim top bar: back to the library, and where you are in the book. */}
+      <header className="relative z-20 flex shrink-0 items-center gap-1 border-b border-separator bg-background/90 px-1 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+        <Button variant="ghost" isIconOnly onPress={goHome} aria-label="Back to your library" className="rounded-full">
           <ChevronLeft />
-        </IconButton>
-        <div className="min-w-0 flex-1 py-1.5 text-center">
-          <p className="truncate text-[0.9375rem] leading-tight font-semibold">
-            {currentChapter?.label ?? book.title}
-          </p>
-          <p className="truncate text-xs leading-tight text-neutral-500 dark:text-neutral-400">{book.title}</p>
+        </Button>
+        <div className="min-w-0 flex-1 py-1.5 pr-10 text-center">
+          <p className="truncate text-[0.9375rem] leading-tight font-semibold">{currentChapter?.label ?? book.title}</p>
+          <p className="truncate text-xs leading-tight text-muted">{book.title}</p>
         </div>
-        <IconButton onClick={() => setSheetOpen(true)} disabled={!chapters.length} aria-label="Chapters">
-          <ListIcon />
-        </IconButton>
-        <IconButton onClick={onToggleTheme} aria-label={theme === 'dark' ? 'Use light theme' : 'Use dark theme'}>
-          {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
-        </IconButton>
       </header>
 
       <main className="relative min-h-0 flex-1">
         <div ref={viewerRef} className="reader-viewer absolute inset-0" />
 
         {status === 'loading' && (
-          <p className="absolute inset-0 grid place-items-center text-sm text-neutral-500">Opening book…</p>
+          <div className="absolute inset-0 grid place-items-center">
+            <div className="flex flex-col items-center gap-3 text-sm text-muted">
+              <Spinner color="accent" />
+              Opening book…
+            </div>
+          </div>
         )}
         {status === 'error' && (
           <div className="absolute inset-0 grid place-items-center p-8 text-center">
             <div>
               <p className="font-serif text-lg font-semibold">Papyrus couldn’t open this book.</p>
-              <button type="button" onClick={goHome} className="mt-4 font-semibold text-accent">
-                Back to your books
-              </button>
+              <Button variant="primary" onPress={goHome} className="mt-4">
+                Back to your library
+              </Button>
             </div>
           </div>
         )}
 
         {/* Top of a chapter: a small way back to the previous one. */}
         <div
-          className={`pointer-events-none absolute inset-x-0 top-3 flex justify-center transition duration-200 ${ready && edges.atTop && neighbours.prev ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'}`}
+          className={`pointer-events-none absolute inset-x-0 top-3 flex justify-center transition duration-200 ${ready && atTop && neighbours.prev ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'}`}
         >
           {neighbours.prev && (
-            <button
-              type="button"
-              tabIndex={ready && edges.atTop ? 0 : -1}
-              onClick={() => neighbours.prev && void show(neighbours.prev.href)}
-              className={`flex max-w-[80%] items-center gap-1 rounded-full bg-neutral-100/95 py-1.5 pr-4 pl-2 text-sm text-neutral-700 shadow-sm active:opacity-70 dark:bg-neutral-800/95 dark:text-neutral-200 ${ready && edges.atTop ? 'pointer-events-auto' : ''}`}
+            <Button
+              size="sm"
+              variant="secondary"
+              excludeFromTabOrder={!(ready && atTop)}
+              onPress={() => neighbours.prev && void show(neighbours.prev.href)}
+              className={`max-w-[80%] rounded-full bg-overlay/95 pr-4 pl-2 shadow-overlay ${ready && atTop ? 'pointer-events-auto' : ''}`}
             >
               <ChevronLeft width={18} height={18} />
               <span className="truncate">{neighbours.prev.label}</span>
-            </button>
+            </Button>
           )}
         </div>
-
-        {/* Bottom of a chapter: Next chapter. */}
-        <div
-          className={`pointer-events-none absolute inset-x-0 bottom-0 px-4 pb-[max(env(safe-area-inset-bottom),1rem)] transition duration-300 ${ready && edges.atBottom ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'}`}
-        >
-          <div
-            className={`mx-auto max-w-md rounded-2xl bg-white/95 p-3 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.35)] ring-1 ring-black/5 backdrop-blur-xl dark:bg-neutral-800/95 dark:ring-white/10 ${ready && edges.atBottom ? 'pointer-events-auto' : ''}`}
-          >
-            {neighbours.next ? (
-              <>
-                <p className="px-1 pb-2 text-xs tracking-wide text-neutral-500 uppercase dark:text-neutral-400">
-                  End of chapter
-                </p>
-                <button
-                  type="button"
-                  tabIndex={ready && edges.atBottom ? 0 : -1}
-                  onClick={() => neighbours.next && void show(neighbours.next.href)}
-                  className="flex w-full items-center justify-between gap-3 rounded-xl bg-accent px-4 py-3 text-left font-semibold text-white active:opacity-80"
-                >
-                  <span className="truncate">Next: {neighbours.next.label}</span>
-                  <ChevronRight width={20} height={20} className="shrink-0" />
-                </button>
-              </>
-            ) : (
-              <p className="px-1 py-2 text-center font-serif">You’ve reached the end of the book.</p>
-            )}
-          </div>
-        </div>
       </main>
+
+      {/* End of chapter: drawn into the engine's scroll box, just below the text. */}
+      {ready &&
+        createPortal(
+          <div className="mx-auto max-w-[40rem] px-5 pt-4 pb-28">
+            <Card className="gap-3 p-4">
+              {neighbours.next ? (
+                <>
+                  <p className="text-xs font-semibold tracking-wider text-gold-ink uppercase">End of chapter</p>
+                  <Button
+                    variant="primary"
+                    fullWidth
+                    onPress={() => neighbours.next && void show(neighbours.next.href)}
+                    className="h-12 justify-between rounded-2xl px-4 text-base font-semibold"
+                  >
+                    <span className="truncate">Next: {neighbours.next.label}</span>
+                    <ChevronRight width={20} height={20} className="shrink-0" />
+                  </Button>
+                </>
+              ) : (
+                <p className="py-1 text-center font-serif text-lg">You’ve reached the end of the book.</p>
+              )}
+            </Card>
+          </div>,
+          chapterEnd,
+        )}
+
+      {ready && (
+        <ReaderDock
+          open={menuOpen}
+          onOpenChange={setMenuOpen}
+          bookTitle={book.title}
+          bookAuthor={book.author}
+          chapterNumber={currentChapter?.number}
+          chapterCount={chapters.length}
+          theme={theme}
+          onToggleTheme={onToggleTheme}
+          onShowChapters={openChapters}
+          onGoHome={goHome}
+        />
+      )}
 
       <ChapterSheet
         open={sheetOpen}
