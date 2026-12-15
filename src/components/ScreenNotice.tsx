@@ -11,7 +11,7 @@ export function ScreenNotice({ message }: { message: string }) {
   return (
     <div role="alert" className="flex max-w-xs flex-col items-center gap-5 text-center">
       <Logo width={56} height={56} title="" aria-hidden />
-      <p className="font-serif text-lg leading-snug font-semibold">{message}</p>
+      <p className="font-serif text-lg leading-snug font-semibold text-balance">{message}</p>
       <Button variant="primary" onPress={goHome} className="h-11 rounded-full px-5">
         Back to your library
       </Button>

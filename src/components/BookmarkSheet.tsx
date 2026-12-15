@@ -35,7 +35,7 @@ export function BookmarkSheet({ open, bookmarks, onPick, onDelete, onClose }: Pr
               <div className="flex flex-col items-center gap-2 px-6 py-10 text-center text-muted">
                 <BookmarkIcon width={32} height={32} className="text-gold-graphic" />
                 <p className="font-serif text-base text-foreground">No bookmarks yet</p>
-                <p className="text-sm">Open the menu and tap Bookmark this spot to save where you are.</p>
+                <p className="max-w-xs text-sm text-balance">Open the menu and tap Bookmark this spot to save where you are.</p>
               </div>
             ) : (
               <ul className="pb-[max(env(safe-area-inset-bottom),0.5rem)]">
