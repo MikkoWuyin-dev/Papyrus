@@ -24,9 +24,10 @@ export function BookmarkSheet({ open, bookmarks, onPick, onDelete, onClose }: Pr
       <Drawer.Content placement="bottom">
         <Drawer.Dialog aria-label="Bookmarks" className="glass-strong mx-auto flex max-h-[85dvh] w-full max-w-xl flex-col">
           <Drawer.Handle />
-          <Drawer.CloseTrigger aria-label="Close bookmarks" />
-          <Drawer.Header>
+          {/* The title and the X share one row, like Contents. */}
+          <Drawer.Header className="mb-2 flex-row items-center justify-between gap-3">
             <Drawer.Heading className="font-serif text-lg font-semibold">Bookmarks</Drawer.Heading>
+            <Drawer.CloseTrigger aria-label="Close bookmarks" className="static shrink-0" />
           </Drawer.Header>
 
           <Drawer.Body className="min-h-0 flex-1 px-0">

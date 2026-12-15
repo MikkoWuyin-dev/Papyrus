@@ -266,7 +266,6 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
         <AlertDialog.Container>
           <AlertDialog.Dialog className="glass-strong sm:max-w-[400px]">
             <AlertDialog.Header>
-              <AlertDialog.Icon status="danger" />
               <AlertDialog.Heading className="font-serif text-lg font-semibold">Remove this book?</AlertDialog.Heading>
             </AlertDialog.Header>
             <AlertDialog.Body>
