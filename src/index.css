@@ -202,25 +202,47 @@ body {
  */
 :root {
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  /*
+   * Springs, in plain CSS. A spring overshoots its target a little and
+   * settles back, which is what makes motion feel physical. linear() draws
+   * that curve point by point (worked out from a real spring's maths):
+   *   --spring       lively, about 8% past the target, for small things
+   *                  (a press springing back, a tick, an icon, the menu);
+   *   --spring-soft  calm, about 3% past, for big moves (the cover opening
+   *                  into a book, cards sliding up after one is removed).
+   * Browsers older than about 2023 don't know linear(); they get the
+   * cubic-bezier lookalikes on the next two lines instead.
+   */
+  --spring: cubic-bezier(0.3, 1.35, 0.5, 1);
+  --spring-soft: cubic-bezier(0.2, 0.9, 0.25, 1.03);
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --spring: linear(0, 0.063, 0.211, 0.395, 0.58, 0.744, 0.875, 0.971, 1.034, 1.069, 1.083, 1.081, 1.071, 1.057, 1.041, 1.026, 1.014, 1.005, 0.999, 0.995, 0.993, 0.993, 0.994, 0.995, 0.996, 0.997, 1);
+    --spring-soft: linear(0, 0.043, 0.147, 0.279, 0.419, 0.552, 0.671, 0.77, 0.851, 0.912, 0.958, 0.989, 1.009, 1.021, 1.027, 1.028, 1.027, 1.024, 1.02, 1.016, 1.012, 1.009, 1.006, 1.004, 1.002, 1.001, 1);
+  }
 }
 
 /* A light press: rows, cover buttons, option buttons and colour swatches
-   shrink a touch under your finger. (HeroUI's buttons already do this.) */
+   shrink a touch under your finger, quickly, then spring back when you let
+   go. (HeroUI's buttons already shrink; this matches them.) */
 .press {
   transition:
     color 150ms ease,
     background-color 150ms ease,
     border-color 150ms ease,
     box-shadow 150ms ease,
-    transform 150ms var(--ease-out);
+    transform 420ms var(--spring);
 }
 .press:active {
   transform: scale(0.97);
+  transition-duration: 150ms, 150ms, 150ms, 150ms, 120ms;
+  transition-timing-function: ease, ease, ease, ease, var(--ease-out);
 }
 
 /* Rises gently into place when it appears. Set --i (0, 1, 2…) to stagger a list. */
 .rise-in {
-  animation: rise-in 360ms var(--ease-out) backwards;
+  animation: rise-in 520ms var(--spring-soft) backwards;
   animation-delay: calc(var(--i, 0) * 45ms);
 }
 @keyframes rise-in {
@@ -242,7 +264,7 @@ body {
 
 /* The sun and moon turn in when you switch between light and dark. */
 .icon-swap {
-  animation: icon-swap 300ms var(--ease-out);
+  animation: icon-swap 460ms var(--spring);
 }
 @keyframes icon-swap {
   from {
@@ -253,7 +275,7 @@ body {
 
 /* A tick that pops in when you pick something. */
 .pop-in {
-  animation: pop-in 220ms cubic-bezier(0.3, 1.4, 0.5, 1);
+  animation: pop-in 380ms var(--spring);
 }
 @keyframes pop-in {
   from {
@@ -263,10 +285,14 @@ body {
 }
 
 /*
- * Screen changes (lib/viewTransition.ts). The browser fades between a
- * picture of the old screen and the new one.
- *   screen: the library and a book. The new screen lifts in slightly.
+ * Screen changes (lib/viewTransition.ts). The browser takes a picture of
+ * the screen before and after, and animates between them.
+ *   screen: the library and a book. The new screen lifts in slightly, and
+ *           the book's cover grows into the reading page (or the page
+ *           shrinks back into the cover) on a soft spring: see "book" below.
  *   theme:  light and dark simply cross-fade.
+ *   list:   a book is removed. Its card shrinks and fades away, and the
+ *           cards below spring up into the gap.
  */
 ::view-transition-group(root) {
   animation-duration: 240ms;
@@ -282,6 +308,49 @@ body {
   animation-duration: 280ms;
   animation-timing-function: ease;
 }
+:root[data-transition="screen"] .book-page,
+:root[data-transition="screen"] .book-cover-morph {
+  view-transition-name: book;
+}
+/* The cover-to-page morph. The cover and the reading page share the name
+   "book" during a screen change (see lib/morph.ts), so the browser moves
+   and resizes one into the other. Both pictures fill the moving box,
+   cropped rather than squashed. */
+:root[data-transition="screen"]::view-transition-group(book) {
+  animation-duration: 460ms;
+  animation-timing-function: var(--spring-soft);
+  border-radius: 6px;
+  overflow: clip;
+}
+:root[data-transition="screen"]::view-transition-old(book),
+:root[data-transition="screen"]::view-transition-new(book) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation-duration: 300ms;
+}
+
+/* Removing a book. Every card has its own name (book-card-…) during this
+   change only, so each one moves by itself. */
+:root[data-transition="list"]::view-transition-group(*) {
+  animation-duration: 480ms;
+  animation-timing-function: var(--spring-soft);
+}
+:root[data-transition="list"]::view-transition-old(root),
+:root[data-transition="list"]::view-transition-new(root) {
+  animation-duration: 180ms;
+}
+/* A card that is only in the "before" picture is the one being removed. */
+:root[data-transition="list"]::view-transition-old(*):only-child {
+  animation: vt-remove 260ms var(--ease-out) both;
+}
+@keyframes vt-remove {
+  to {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
 @keyframes vt-out {
   to {
     opacity: 0;
@@ -309,7 +378,7 @@ body {
 /* The reader menu slides up from the floating pill (see ReaderDock.tsx). */
 .dock-panel {
   transition:
-    transform 320ms cubic-bezier(0.32, 0.72, 0, 1),
+    transform 460ms var(--spring-soft),
     opacity 200ms ease;
   transform-origin: bottom center;
 }

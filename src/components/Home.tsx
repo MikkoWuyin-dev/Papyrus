@@ -12,7 +12,10 @@ import { formatPercent } from '../lib/progress'
 import type { ReaderTheme } from '../lib/readerTheme'
 import { installer, useCanInstall } from '../lib/install'
 import { hideSplash } from '../lib/splash'
+import { forgetCover } from '../lib/coverUrls'
+import { coverMorphClass } from '../lib/morph'
 import { requestPersistentStorage, store, type BookRecord, type ReadingPosition } from '../lib/storage'
+import { canAnimate, withViewTransition } from '../lib/viewTransition'
 import { openBook } from '../route'
 import { BookCover } from './BookCover'
 import { InstallIcon, MoonIcon, PlusIcon, SunIcon, TrashIcon } from './icons'
@@ -23,6 +26,17 @@ interface Entry {
   position?: ReadingPosition
   cover?: Blob
 }
+
+/**
+ * The library as last shown, kept while the app is open. Coming back from a
+ * book, the library draws from this at once (the book's cover has to be on
+ * screen straight away for the page-to-cover morph), then quietly re-reads
+ * the device in case anything changed.
+ */
+let shownEntries: Entry[] | null = null
+
+/** How long HeroUI's "Remove this book?" dialog takes to fade away. */
+const DIALOG_CLOSE_MS = 220
 
 async function loadEntries(): Promise<Entry[]> {
   const books = await store.listBooks()
@@ -54,7 +68,10 @@ async function fillMissingCovers(entries: Entry[], onFound: (id: string, cover: 
 }
 
 export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleTheme: () => void }) {
-  const [entries, setEntries] = useState<Entry[] | null>(null)
+  const [entries, setEntries] = useState<Entry[] | null>(() => shownEntries)
+  // Cards rise in only the first time the library shows, not on every return.
+  const [riseIn] = useState(() => shownEntries === null)
+  const list = useRef<HTMLUListElement>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   /** The book waiting for you to confirm "Remove", if any. */
@@ -68,6 +85,7 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
   // The loading screen fades once your library is read.
   useEffect(() => {
     if (entries) hideSplash()
+    shownEntries = entries
   }, [entries])
 
   useEffect(() => {
@@ -115,9 +133,17 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
 
   async function confirmRemove() {
     if (!removing) return
-    await store.removeBook(removing.id)
+    const id = removing.id
     setRemoveOpen(false)
-    setEntries(await loadEntries())
+    // Let the dialog finish fading first, so it isn't frozen into the
+    // "before" picture of the removal animation.
+    const wait = canAnimate() ? new Promise((done) => setTimeout(done, DIALOG_CLOSE_MS)) : null
+    await store.removeBook(id)
+    const [next] = await Promise.all([loadEntries(), wait])
+    // The removed card shrinks away and the ones below spring up into the
+    // gap (index.css, "list"). Each card gets its own name for this change only.
+    withViewTransition('list', () => setEntries(next), window, () => nameCards(list.current))
+    forgetCover(id)
   }
 
   const pickFile = () => fileInput.current?.click()
@@ -189,15 +215,21 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
         </Card>
       )}
 
-      <ul className="space-y-4">
+      <ul ref={list} className="space-y-4">
         {entries?.map(({ book, position, cover }, index) => (
           // Books rise into place one after another when the library first shows.
-          <li key={book.id} className="rise-in" style={{ '--i': Math.min(index, 6) } as CSSProperties}>
+          <li
+            key={book.id}
+            data-card-id={book.id}
+            className={riseIn ? 'rise-in' : undefined}
+            style={{ '--i': Math.min(index, 6) } as CSSProperties}
+          >
             <Card className="flex-row gap-4 p-3">
               <button
                 type="button"
                 onClick={() => openBook(book.id)}
-                className="press w-20 shrink-0 self-start rounded-md outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:opacity-80"
+                data-cover-id={book.id}
+                className={`press ${coverMorphClass(book.id)} w-20 shrink-0 self-start rounded-md outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:opacity-80`}
                 aria-label={`Open ${book.title}`}
               >
                 <BookCover id={book.id} title={book.title} image={cover} />
@@ -256,6 +288,17 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
       </AlertDialog.Backdrop>
     </div>
   )
+}
+
+/** Gives each book card its own name for the removal animation; returns the tidy-up. */
+function nameCards(list: HTMLUListElement | null) {
+  const cards = [...(list?.querySelectorAll<HTMLElement>('[data-card-id]') ?? [])]
+  for (const card of cards) {
+    card.style.viewTransitionName = `book-card-${(card.dataset.cardId ?? '').replace(/[^\w-]/g, '')}`
+  }
+  return () => {
+    for (const card of cards) card.style.viewTransitionName = ''
+  }
 }
 
 /** "Chapter 12 · 34%" and a thin line that fills as you read. */

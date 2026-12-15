@@ -654,7 +654,7 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
 
   return (
     <div
-      className="flex h-dvh flex-col overflow-hidden bg-background"
+      className="book-page flex h-dvh flex-col overflow-hidden bg-background"
       style={{ '--background': page, backgroundColor: page } as React.CSSProperties}
     >
       {/*

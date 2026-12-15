@@ -1,6 +1,7 @@
 /**
- * Soft cross-fades between screens (library ↔ book) and between light and
- * dark, using the browser's built-in View Transitions.
+ * Soft cross-fades between screens (library ↔ book), between light and
+ * dark, and when a book is removed from the library, using the browser's
+ * built-in View Transitions.
  *
  * The browser takes a picture of the screen before and after the change and
  * fades between the two on the graphics chip, so it costs no extra code and
@@ -10,7 +11,7 @@
  */
 import { flushSync } from 'react-dom'
 
-type Kind = 'screen' | 'theme'
+type Kind = 'screen' | 'theme' | 'list'
 
 interface ViewTransitionDoc {
   startViewTransition?: (update: () => void) => { finished: Promise<void> }
@@ -30,7 +31,13 @@ export function canAnimate(win: Window = window): boolean {
  * flushSync makes React draw the new screen straight away, so the browser's
  * "after" picture really is the new screen.
  */
-export function withViewTransition(kind: Kind, update: () => void, win: Window = window) {
+export function withViewTransition(
+  kind: Kind,
+  update: () => void,
+  win: Window = window,
+  /** Runs just before the "before" picture, only when animating. May return a tidy-up for afterwards. */
+  prepare?: () => (() => void) | void,
+) {
   if (!canAnimate(win)) {
     update()
     return
@@ -38,15 +45,17 @@ export function withViewTransition(kind: Kind, update: () => void, win: Window =
   const doc = win.document as Document & ViewTransitionDoc
   const root = doc.documentElement
   root.dataset.transition = kind
+  let tidy: (() => void) | void = undefined
+  const finish = () => {
+    if (root.dataset.transition === kind) delete root.dataset.transition
+    tidy?.()
+  }
   try {
+    tidy = prepare?.()
     const transition = doc.startViewTransition!(() => flushSync(update))
-    transition.finished
-      .catch(() => {})
-      .finally(() => {
-        if (root.dataset.transition === kind) delete root.dataset.transition
-      })
+    transition.finished.catch(() => {}).finally(finish)
   } catch {
-    delete root.dataset.transition
+    finish()
     update()
   }
 }

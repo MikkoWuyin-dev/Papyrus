@@ -50,4 +50,27 @@ describe('withViewTransition', () => {
     withViewTransition('screen', vi.fn(), win)
     expect(start).not.toHaveBeenCalled()
   })
+
+  it('runs the prepare step before the change and tidies up after', async () => {
+    const { win } = fakeWindow()
+    const order: string[] = []
+    withViewTransition(
+      'list',
+      () => order.push('update'),
+      win,
+      () => {
+        order.push('prepare')
+        return () => order.push('tidy')
+      },
+    )
+    await new Promise((r) => setTimeout(r, 0))
+    expect(order).toEqual(['prepare', 'update', 'tidy'])
+  })
+
+  it('skips the prepare step when not animating', () => {
+    const { win } = fakeWindow({ supported: false })
+    const prepare = vi.fn()
+    withViewTransition('list', vi.fn(), win, prepare)
+    expect(prepare).not.toHaveBeenCalled()
+  })
 })
