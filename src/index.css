@@ -198,6 +198,26 @@ body {
 }
 
 /*
+ * Changing chapter (lib/pageTurn.ts). The engine empties its scroll box
+ * before it loads the next chapter, so for a moment the page was blank and
+ * the end-of-chapter card sat alone at the top. Now the reading area fades
+ * out first (quickly), the swap happens out of sight, and the new chapter
+ * fades in. The card and the "previous chapter" pill stay hidden until then.
+ */
+.reader-viewer {
+  transition: opacity 200ms var(--ease-out);
+}
+.reader-main[data-turning] .reader-viewer {
+  opacity: 0;
+  transition-duration: 120ms;
+  transition-timing-function: ease-in;
+}
+.reader-main[data-turning] .chapter-end,
+.reader-main[data-turning] .prev-pill {
+  visibility: hidden;
+}
+
+/*
  * Motion
  * ------
  * Small, quick movements that confirm what you did. The rules:
@@ -378,6 +398,9 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .press:active {
     transform: none;
+  }
+  .reader-viewer {
+    transition: none;
   }
   .rise-in,
   .fill-in,
