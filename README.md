@@ -71,7 +71,7 @@ Papyrus is a Progressive Web App (set up in `vite.config.ts` with `vite-plugin-p
   download in the background and wait for you to tap **Update**, so the page never reloads
   while you read.
 - Icons are `public/pwa-*.png`, `maskable-512x512.png` and `apple-touch-icon-180x180.png`,
-  made from `logo-dark.svg` on a warm near-black tile (`#181613`).
+  made from `logo-dark.svg` on an ink-black tile (`#121213`).
 - The service worker only runs in a build (`npm run build && npm run preview`), not `npm run dev`.
 
 ## Books and git
@@ -103,8 +103,10 @@ All four are also reading font choices in Reading settings. The book keeps its o
 | Gold (graphics) | `#9A6F12` | Gold icons and shapes on light backgrounds |
 | Gold ink | `#7A5800` | Gold text on light backgrounds |
 
-Surfaces are warm neutrals: `#F8F5EE` page and `#FFFDF8` cards in light, `#0E0D0B` page and
-`#181613` cards in dark. The brand colours only show up as accents.
+Light surfaces are warm neutrals: `#F8F5EE` page and `#FFFDF8` cards. Dark is ink black with no
+brown or grey cast: `#09090A` page and `#121213` cards. The brand colours only show up as accents.
+The reading page defaults to match: "Papyrus" in light and "Ink" in dark (other page colours are in
+Reading settings).
 
 The logo is our own drawing of the Egyptian hieroglyph Gardiner **G26**, the sacred ibis on a
 standard, which stood for Thoth, the god of writing and knowledge.

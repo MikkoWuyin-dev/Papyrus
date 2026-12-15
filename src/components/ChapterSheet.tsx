@@ -51,7 +51,7 @@ export function ChapterSheet({ open, chapters, currentNumber, onPick, onClose }:
           <Drawer.Handle />
           <Drawer.CloseTrigger aria-label="Close contents" />
           <Drawer.Header>
-            <Drawer.Heading>Contents</Drawer.Heading>
+            <Drawer.Heading className="font-serif text-lg font-semibold">Contents</Drawer.Heading>
           </Drawer.Header>
 
           <form onSubmit={go} className="flex items-end gap-2 px-1 pb-3">

@@ -26,7 +26,7 @@ export function BookmarkSheet({ open, bookmarks, onPick, onDelete, onClose }: Pr
           <Drawer.Handle />
           <Drawer.CloseTrigger aria-label="Close bookmarks" />
           <Drawer.Header>
-            <Drawer.Heading>Bookmarks</Drawer.Heading>
+            <Drawer.Heading className="font-serif text-lg font-semibold">Bookmarks</Drawer.Heading>
           </Drawer.Header>
 
           <Drawer.Body className="min-h-0 flex-1 px-0">

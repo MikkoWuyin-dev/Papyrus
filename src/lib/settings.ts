@@ -51,6 +51,7 @@ export interface BackgroundOption {
 
 /** Page colours for the light theme. The first one is the default. */
 export const LIGHT_BACKGROUNDS = [
+  { id: 'papyrus', label: 'Papyrus', page: '#f8f5ee', text: '#1a1712' },
   { id: 'mist', label: 'Mist', page: '#f5f9fc', text: '#1d1d1f' },
   { id: 'white', label: 'White', page: '#ffffff', text: '#1d1d1f' },
   { id: 'sepia', label: 'Sepia', page: '#f4ecd8', text: '#3b2f22' },
@@ -59,6 +60,7 @@ export const LIGHT_BACKGROUNDS = [
 
 /** Page colours for the dark theme. The first one is the default. */
 export const DARK_BACKGROUNDS = [
+  { id: 'ink', label: 'Ink', page: '#09090a', text: '#e8e6e1' },
   { id: 'night', label: 'Night', page: '#0b141c', text: '#e4e9ed' },
   { id: 'black', label: 'Black', page: '#000000', text: '#d9d9d9' },
   { id: 'charcoal', label: 'Charcoal', page: '#1c1c1e', text: '#e5e5e7' },
@@ -161,8 +163,8 @@ export const DEFAULT_SETTINGS: ReadingSettings = {
   // narrow phone screen stretches the gaps between words.
   align: 'left',
   indent: 'book',
-  lightBackground: 'mist',
-  darkBackground: 'night',
+  lightBackground: 'papyrus',
+  darkBackground: 'ink',
   accent: 'brand',
   showPercent: true,
   showChapter: false,
