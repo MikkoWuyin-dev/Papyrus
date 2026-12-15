@@ -292,7 +292,9 @@ body {
  *           shrinks back into the cover) on a soft spring: see "book" below.
  *   theme:  light and dark simply cross-fade.
  *   list:   a book is removed. Its card shrinks and fades away, and the
- *           cards below spring up into the gap.
+ *           cards below spring up into the gap. Also used when you switch
+ *           the library between list and grid: each cover flies to its new
+ *           place while the words cross-fade.
  */
 ::view-transition-group(root) {
   animation-duration: 240ms;
@@ -330,8 +332,9 @@ body {
   animation-duration: 300ms;
 }
 
-/* Removing a book. Every card has its own name (book-card-…) during this
-   change only, so each one moves by itself. */
+/* Removing a book, or switching list ↔ grid. Every card (book-card-…) or
+   every cover (book-cover-…) has its own name during this change only, so
+   each one moves by itself. */
 :root[data-transition="list"]::view-transition-group(*) {
   animation-duration: 480ms;
   animation-timing-function: var(--spring-soft);
