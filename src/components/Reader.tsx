@@ -616,7 +616,7 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
       style={{ '--background': page, backgroundColor: page } as React.CSSProperties}
     >
       {/* A slim top bar: back to the library, and where you are in the book. */}
-      <header className="relative z-20 flex shrink-0 items-center gap-1 border-b border-separator bg-background/90 px-1 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+      <header className="relative z-20 flex shrink-0 items-center gap-1 border-b border-separator bg-background px-1 pt-[env(safe-area-inset-top)]">
         <Button variant="ghost" isIconOnly onPress={goHome} aria-label="Back to your library" className="rounded-full">
           <ChevronLeft />
         </Button>
@@ -682,7 +682,7 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
               variant="secondary"
               excludeFromTabOrder={!(ready && atTop)}
               onPress={() => neighbours.prev && void show(neighbours.prev.href)}
-              className={`max-w-[80%] rounded-full bg-overlay/95 pr-4 pl-2 shadow-overlay ${ready && atTop ? 'pointer-events-auto' : ''}`}
+              className={`glass max-w-[80%] rounded-full pr-4 pl-2 text-overlay-foreground ${ready && atTop ? 'pointer-events-auto' : ''}`}
             >
               <ChevronLeft width={18} height={18} />
               <span className="truncate">{neighbours.prev.label}</span>
@@ -695,7 +695,7 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
       {ready &&
         createPortal(
           <div className={`mx-auto max-w-[40rem] px-5 pt-4 ${scrollState.state === 'off' ? 'pb-28' : 'pb-44'}`}>
-            <Card className="gap-3 p-4">
+            <Card className="glass-flat gap-3 p-4">
               {neighbours.next ? (
                 <>
                   {/* The card keeps the same size whether or not it's counting down:
@@ -749,7 +749,7 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
             aria-label="Back to the top of the chapter"
             excludeFromTabOrder={!scrolledDown || menuOpen}
             onPress={backToTop}
-            className={`size-12 rounded-full border border-border bg-overlay/95 text-overlay-foreground shadow-overlay backdrop-blur-xl transition duration-200 motion-reduce:translate-y-0 motion-reduce:transition-opacity ${scrolledDown && !menuOpen ? 'pointer-events-auto translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}
+            className={`glass size-12 rounded-full text-overlay-foreground transition duration-200 motion-reduce:translate-y-0 motion-reduce:transition-opacity ${scrolledDown && !menuOpen ? 'pointer-events-auto translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}
           >
             <ArrowUpIcon />
           </Button>

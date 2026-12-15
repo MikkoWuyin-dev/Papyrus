@@ -31,7 +31,7 @@ export function AutoScrollBar({ state, reason, speed, minSpeed, maxSpeed, onPlay
     <div
       role="toolbar"
       aria-label="Auto scroll"
-      className="pointer-events-auto mb-2 flex items-center gap-0.5 rounded-full border border-border bg-overlay/95 p-1 text-overlay-foreground shadow-overlay backdrop-blur-xl"
+      className="pointer-events-auto mb-2 flex items-center gap-0.5 glass rounded-full p-1 text-overlay-foreground"
     >
       <Button
         variant="primary"

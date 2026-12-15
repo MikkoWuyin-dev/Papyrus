@@ -218,7 +218,7 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
       {/* "Are you sure?" before removing a book from this device. */}
       <AlertDialog.Backdrop isOpen={removing !== null} onOpenChange={(open) => !open && setRemoving(null)}>
         <AlertDialog.Container>
-          <AlertDialog.Dialog className="sm:max-w-[400px]">
+          <AlertDialog.Dialog className="glass-strong sm:max-w-[400px]">
             <AlertDialog.Header>
               <AlertDialog.Icon status="danger" />
               <AlertDialog.Heading>Remove this book?</AlertDialog.Heading>

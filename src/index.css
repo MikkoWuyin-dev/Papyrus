@@ -36,21 +36,25 @@
     --radius: 0.75rem;
   }
 
+  /*
+   * Light theme: near-white neutral surfaces. Baby blue and gold only show
+   * up as accents (buttons, selected states, icons, progress, links).
+   */
   :root,
   .light,
   [data-theme="light"] {
-    --background: #f5f9fc;
-    --foreground: #13202b;
+    --background: #f7f8fa;
+    --foreground: #14181d;
     --surface: #ffffff;
-    --surface-secondary: #eef5fa;
-    --surface-tertiary: #e4eef6;
+    --surface-secondary: #f1f3f6;
+    --surface-tertiary: #e8ebef;
     --overlay: #ffffff;
-    --muted: #5b6b78;
-    --default: #e6f1f8;
-    --default-foreground: #13202b;
+    --muted: #5c6570;
+    --default: #eceff3;
+    --default-foreground: #14181d;
     --field-background: #ffffff;
-    --border: #d9e5ee;
-    --separator: #e3ecf3;
+    --border: #dde1e6;
+    --separator: #e7eaee;
 
     /* Baby blue fails contrast as text or a focus ring on white, so use the deeper ink. */
     --accent-soft-foreground: #1c6e9e;
@@ -62,22 +66,31 @@
     --gold-ink: #8c6400;
     --logo-ibis: var(--brand-navy);
     --logo-gold: var(--gold-graphic);
+
+    /* Liquid glass (see .glass below) */
+    --glass-edge: rgb(20 24 29 / 0.08);
+    --glass-shine: rgb(255 255 255 / 0.9);
+    --glass-shadow: 0 10px 30px -14px rgb(20 24 29 / 0.28);
   }
 
+  /*
+   * Dark theme: near-black surfaces with a faint cool tint. Brand colours
+   * are accents only, as in the light theme.
+   */
   .dark,
   [data-theme="dark"] {
-    --background: #0b141c;
-    --foreground: #eaf2f8;
-    --surface: #132231;
-    --surface-secondary: #182a3b;
-    --surface-tertiary: #1d3246;
-    --overlay: #172a3b;
-    --muted: #93a4b3;
-    --default: #1d3246;
-    --default-foreground: #eaf2f8;
-    --field-background: #132231;
-    --border: #243a4f;
-    --separator: #1f3346;
+    --background: #0b0d10;
+    --foreground: #e9edf1;
+    --surface: #14171b;
+    --surface-secondary: #191d22;
+    --surface-tertiary: #20252b;
+    --overlay: #171b20;
+    --muted: #9aa3ad;
+    --default: #20252b;
+    --default-foreground: #e9edf1;
+    --field-background: #14171b;
+    --border: #2a3038;
+    --separator: #22282f;
 
     --accent-soft-foreground: var(--brand-blue);
     --focus: var(--brand-blue);
@@ -88,6 +101,10 @@
     --gold-ink: var(--brand-gold);
     --logo-ibis: var(--brand-blue);
     --logo-gold: var(--brand-gold);
+
+    --glass-edge: rgb(255 255 255 / 0.09);
+    --glass-shine: rgb(255 255 255 / 0.07);
+    --glass-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.6);
   }
 }
 
@@ -166,5 +183,58 @@ body {
   }
   .dock-panel[data-open="false"] {
     transform: none !important;
+  }
+}
+
+/*
+ * Liquid glass, for the app's controls only: the floating pill, its menu,
+ * the auto scroll bar, small floating buttons, sheets and dialogs. Never
+ * behind the book's text itself, where it would make reading harder.
+ *
+ * .glass         small controls whose text is all full-strength colour.
+ * .glass-strong  big panels that also hold grey (muted) text: less see-
+ *                through, so that text stays readable over anything.
+ * .glass-flat    the tint and edge without the blur, for things with
+ *                nothing moving behind them (the top bar, the end-of-
+ *                chapter card). Blur there would cost battery and show
+ *                nothing.
+ *
+ * The blur is kept small (14px) because it's expensive on mid-range
+ * Android phones. Without blur support, or with "reduce transparency"
+ * on, everything falls back to a solid panel.
+ */
+.glass,
+.glass-strong,
+.glass-flat {
+  background-color: color-mix(in srgb, var(--overlay) var(--glass-tint, 78%), transparent);
+  border: 1px solid var(--glass-edge);
+  box-shadow:
+    inset 0 1px 0 var(--glass-shine),
+    var(--glass-shadow);
+}
+.glass,
+.glass-strong {
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+}
+.glass-strong {
+  --glass-tint: 90%;
+}
+.glass-flat {
+  --glass-tint: 86%;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass,
+  .glass-strong {
+    background-color: var(--overlay);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass-strong,
+  .glass-flat {
+    background-color: var(--overlay);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }

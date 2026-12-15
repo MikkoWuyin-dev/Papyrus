@@ -149,7 +149,7 @@ export function ReaderDock({
           aria-label="Reader menu"
           data-open={open}
           inert={!open}
-          className={`dock-panel mb-3 w-full max-w-md rounded-3xl border border-border bg-overlay p-2 text-overlay-foreground shadow-overlay ${open ? 'pointer-events-auto translate-y-0 opacity-100' : 'translate-y-6 opacity-0'}`}
+          className={`dock-panel mb-3 w-full max-w-md glass-strong rounded-3xl p-2 text-overlay-foreground ${open ? 'pointer-events-auto translate-y-0 opacity-100' : 'translate-y-6 opacity-0'}`}
         >
           {view === 'settings' ? (
             <>
@@ -254,7 +254,7 @@ export function ReaderDock({
         {!open && aboveDock}
 
         {/* The floating pill */}
-        <div className="pointer-events-auto flex items-center rounded-full border border-border bg-overlay/95 p-1 text-overlay-foreground shadow-overlay backdrop-blur-xl">
+        <div className="pointer-events-auto flex items-center glass rounded-full p-1 text-overlay-foreground">
           <Button
             variant="ghost"
             onPress={() => {
