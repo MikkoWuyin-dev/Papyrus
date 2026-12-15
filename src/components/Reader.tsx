@@ -624,8 +624,8 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
           <p className="truncate text-[0.9375rem] leading-tight font-semibold">{currentChapter?.label ?? book.title}</p>
           <p className="truncate text-xs leading-tight text-muted">{book.title}</p>
         </div>
-        {/* Same width as the back button, so the title stays centred. */}
-        <div className="flex w-10 shrink-0 flex-col items-end justify-center pr-2 text-[0.6875rem] leading-tight text-muted tabular-nums">
+        {/* At least as wide as the back button, so the title stays centred. */}
+        <div className="flex min-w-10 shrink-0 flex-col items-end justify-center pr-1.5 text-xs leading-tight text-muted tabular-nums">
           {ready &&
             indicator.map((text) => (
               <span key={text} className="whitespace-nowrap">
@@ -643,7 +643,7 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
             className="absolute inset-x-0 -bottom-px h-0.5"
           >
             <div
-              className="h-full origin-left bg-accent transition-transform duration-500"
+              className="h-full origin-left bg-accent transition-transform duration-500 motion-reduce:transition-none"
               style={{ transform: `scaleX(${progress})` }}
             />
           </div>
@@ -674,7 +674,7 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
 
         {/* Top of a chapter: a small way back to the previous one. */}
         <div
-          className={`pointer-events-none absolute inset-x-0 top-3 flex justify-center transition duration-200 ${ready && atTop && neighbours.prev ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'}`}
+          className={`pointer-events-none absolute inset-x-0 top-3 flex justify-center transition duration-200 motion-reduce:translate-y-0 motion-reduce:transition-opacity ${ready && atTop && neighbours.prev ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'}`}
         >
           {neighbours.prev && (
             <Button
@@ -749,7 +749,7 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
             aria-label="Back to the top of the chapter"
             excludeFromTabOrder={!scrolledDown || menuOpen}
             onPress={backToTop}
-            className={`size-12 rounded-full border border-border bg-overlay/95 text-overlay-foreground shadow-overlay backdrop-blur-xl transition duration-200 ${scrolledDown && !menuOpen ? 'pointer-events-auto translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}
+            className={`size-12 rounded-full border border-border bg-overlay/95 text-overlay-foreground shadow-overlay backdrop-blur-xl transition duration-200 motion-reduce:translate-y-0 motion-reduce:transition-opacity ${scrolledDown && !menuOpen ? 'pointer-events-auto translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}
           >
             <ArrowUpIcon />
           </Button>
