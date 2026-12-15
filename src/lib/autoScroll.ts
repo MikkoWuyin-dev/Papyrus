@@ -14,6 +14,10 @@
  * - at the end of the chapter. If auto next chapter is on, the next chapter
  *   opens and scrolling carries on from its top (`chapterShown`).
  *
+ * A chapter can grow after it first appears (a cover picture finishes
+ * loading, a font arrives). Then "the end" we stopped at isn't the end any
+ * more, so `resized` carries on scrolling.
+ *
  * No React and no real screen here, so tests can drive it step by step.
  */
 
@@ -145,6 +149,18 @@ export function createAutoScroller({
         position = getScroller()?.scrollTop ?? 0
         lastTime = undefined
       }
+    },
+
+    /**
+     * The chapter changed size. If we stopped because we'd reached the end,
+     * and there's now more below, carry on.
+     */
+    resized() {
+      if (state !== 'paused' || reason !== 'end') return
+      const scroller = getScroller()
+      if (!scroller) return
+      const max = scroller.scrollHeight - scroller.clientHeight
+      if (max - scroller.scrollTop > 1) run()
     },
 
     destroy() {
