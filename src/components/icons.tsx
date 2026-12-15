@@ -100,3 +100,9 @@ export const TextSettingsIcon = (p: IconProps) => (
     <path d="M20.5 18v-5.2a2.8 2.8 0 0 0-5.3-1.2M20.5 15.3c-.6-.5-1.5-.8-2.5-.8-1.7 0-3 .9-3 2s1.3 1.9 3 1.7c1.3-.1 2.5-1 2.5-2.9" />
   </svg>
 )
+
+export const ArrowUpIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" />
+  </svg>
+)

@@ -22,11 +22,17 @@
  * - Progress: the engine measures the whole book once in the background
  *   ("locations", see lib/progress.ts) and we keep the result, so "34%"
  *   is exact from the second time you open the book.
+ *
+ * Later additions:
+ * - A back-to-top button once you've scrolled down a chapter.
+ * - Auto next chapter (lib/autoNext.ts): reach the end and the next chapter
+ *   opens after a 3-second countdown shown on the end-of-chapter card.
  */
 import { Button, Card, Spinner } from '@heroui/react'
 import ePub, { type Book, type Location, type Rendition } from '@likecoin/epub-ts'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { createAutoNext, type AutoNext } from '../lib/autoNext'
 import { createPositionSaver } from '../lib/positionSaver'
 import { estimateProgress, formatPercent, LOCATION_CHARS, scrollFraction } from '../lib/progress'
 import { applyReaderCss, readerCss, type ReaderTheme } from '../lib/readerTheme'
@@ -35,7 +41,7 @@ import { store, type BookRecord, type ReadingPosition } from '../lib/storage'
 import { chapterForSpineIndex, flattenToc, matchSpineHref, type Chapter } from '../lib/toc'
 import { goHome } from '../route'
 import { ChapterSheet } from './ChapterSheet'
-import { ChevronLeft, ChevronRight } from './icons'
+import { ArrowUpIcon, ChevronLeft, ChevronRight } from './icons'
 import { ReaderDock } from './ReaderDock'
 
 /** A TOC chapter we've matched to a file in the book. */
@@ -78,6 +84,13 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
   const [spineIndex, setSpineIndex] = useState<number | null>(null)
   const [neighbours, setNeighbours] = useState<{ prev?: Neighbour; next?: Neighbour }>({})
   const [atTop, setAtTop] = useState(true)
+  /** Scrolled far enough down the chapter to offer the back-to-top button. */
+  const [scrolledDown, setScrolledDown] = useState(false)
+  /** Seconds left before auto next chapter opens it, or null when not counting down. */
+  const [countdown, setCountdown] = useState<number | null>(null)
+  const autoNext = useRef<AutoNext | null>(null)
+  /** The next chapter, for auto next (which runs outside React's render). */
+  const nextHref = useRef<string | undefined>(undefined)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   /** How far through the book, 0 to 1. */
@@ -95,7 +108,14 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
   })
 
   // Settings that move text around (not just recolour it).
-  const layoutKey = [settings.textSize, settings.font, settings.lineHeight, settings.paragraphSpacing, settings.align].join('|')
+  const layoutKey = [
+    settings.textSize,
+    settings.font,
+    settings.lineHeight,
+    settings.paragraphSpacing,
+    settings.align,
+    settings.indent,
+  ].join('|')
   const layoutKeyRef = useRef(layoutKey)
 
   // Restyle the book when a setting or the theme changes. Declared before
@@ -153,9 +173,24 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
       isSame: (a, b) => a.cfi === b.cfi,
     })
 
-    // Are we at the top of the chapter? Shows the "previous chapter" pill.
+    // Auto next chapter. It opens whatever chapter is "next" at the time it fires.
+    const auto = createAutoNext({
+      onCountdown: (left) => alive && setCountdown(left),
+      onFire: () => {
+        const href = nextHref.current
+        if (!alive || !href) return
+        void rendition.display(href).then(() => scroller?.scrollTo({ top: 0 }))
+      },
+    })
+    autoNext.current = auto
+
+    // Where are we in the chapter? At the top shows the "previous chapter"
+    // pill; further down shows back-to-top; the end can start auto next.
     const measure = () => {
-      if (scroller) setAtTop(scroller.scrollTop <= 8)
+      if (!scroller) return
+      setAtTop(scroller.scrollTop <= 8)
+      setScrolledDown(scroller.scrollTop > scroller.clientHeight * 1.5)
+      auto.scrolled({ top: scroller.scrollTop, height: scroller.scrollHeight, view: scroller.clientHeight })
     }
 
     // The engine puts each chapter in its own box inside `scroller` and
@@ -177,6 +212,7 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
         if (engine.current) engine.current.scroller = scroller ?? undefined
       }
       placeChapterEnd()
+      auto.chapterShown() // a new chapter: auto next waits for you to scroll again
       measure()
     })
 
@@ -295,6 +331,8 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
 
     return () => {
       alive = false
+      auto.destroy()
+      autoNext.current = null
       void saver.flush()
       window.removeEventListener('pagehide', flush)
       document.removeEventListener('visibilitychange', onVisibility)
@@ -323,6 +361,19 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
     }, 250)
   }, [])
   useEffect(() => () => clearTimeout(settleTimer.current), [])
+
+  // Keep auto next told whether it's switched on and where "next" is.
+  useEffect(() => {
+    nextHref.current = neighbours.next?.href
+    autoNext.current?.configure({ enabled: settings.autoNextChapter, hasNext: Boolean(neighbours.next) })
+  }, [settings.autoNextChapter, neighbours.next])
+
+  const backToTop = useCallback(() => {
+    const scroller = engine.current?.scroller
+    if (!scroller) return
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    scroller.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' })
+  }, [])
 
   /** Show a chapter. Whole chapters start at the top. */
   const show = useCallback(async (target: string) => {
@@ -455,7 +506,16 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
             <Card className="gap-3 p-4">
               {neighbours.next ? (
                 <>
-                  <p className="text-xs font-semibold tracking-wider text-gold-ink uppercase">End of chapter</p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold tracking-wider text-gold-ink uppercase" aria-live="polite">
+                      {countdown === null ? 'End of chapter' : `Next chapter in ${countdown}…`}
+                    </p>
+                    {countdown !== null && (
+                      <Button size="sm" variant="tertiary" onPress={() => autoNext.current?.cancel()} className="rounded-full">
+                        Stay here
+                      </Button>
+                    )}
+                  </div>
                   <Button
                     variant="primary"
                     fullWidth
@@ -473,6 +533,22 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
           </div>,
           chapterEnd,
         )}
+
+      {/* Back to the top of the chapter: bottom right, level with the pill. */}
+      {ready && settings.showBackToTop && (
+        <div className="pointer-events-none fixed right-3 bottom-0 z-30 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
+          <Button
+            variant="secondary"
+            isIconOnly
+            aria-label="Back to the top of the chapter"
+            excludeFromTabOrder={!scrolledDown || menuOpen}
+            onPress={backToTop}
+            className={`size-12 rounded-full border border-border bg-overlay/95 text-overlay-foreground shadow-overlay backdrop-blur-xl transition duration-200 ${scrolledDown && !menuOpen ? 'pointer-events-auto translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}
+          >
+            <ArrowUpIcon />
+          </Button>
+        </div>
+      )}
 
       {ready && (
         <ReaderDock

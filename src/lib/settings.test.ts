@@ -55,6 +55,9 @@ describe('sanitizeSettings', () => {
       darkBackground: 'pink', // not one of ours
       showPercent: 'yes', // not true/false
       showProgressBar: false,
+      indent: 'indent',
+      autoNextChapter: 'please', // not true/false
+      showBackToTop: false,
     })
     expect(result.textSize).toBe(24)
     expect(result.font).toBe(DEFAULT_SETTINGS.font)
@@ -63,6 +66,19 @@ describe('sanitizeSettings', () => {
     expect(result.darkBackground).toBe(DEFAULT_SETTINGS.darkBackground)
     expect(result.showPercent).toBe(DEFAULT_SETTINGS.showPercent)
     expect(result.showProgressBar).toBe(false)
+    expect(result.indent).toBe('indent')
+    expect(result.autoNextChapter).toBe(DEFAULT_SETTINGS.autoNextChapter)
+    expect(result.showBackToTop).toBe(false)
+  })
+
+  it('drops alignments and indents we no longer offer', () => {
+    expect(sanitizeSettings({ align: 'center' }).align).toBe(DEFAULT_SETTINGS.align)
+    expect(sanitizeSettings({ indent: 'huge' }).indent).toBe(DEFAULT_SETTINGS.indent)
+  })
+
+  it('keeps auto next chapter off and back-to-top on by default', () => {
+    expect(DEFAULT_SETTINGS.autoNextChapter).toBe(false)
+    expect(DEFAULT_SETTINGS.showBackToTop).toBe(true)
   })
 })
 
