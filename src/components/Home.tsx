@@ -1,10 +1,14 @@
 /**
- * The home screen: your library, most recently read first. Each book shows
- * its cover, where you are (chapter and percent, with a thin progress
- * line) and a Continue reading button that opens it at your saved spot.
- * Built from HeroUI pieces: Button, Card, Alert and AlertDialog.
+ * The home screen: your library, most recently read first.
+ *
+ * The book you're reading now sits on top, large, with the one big
+ * Continue reading button. Your other books follow as a list (cover, where
+ * you are, a smaller button) or a grid of covers: the switch beside "More
+ * books" flips between them and is remembered on this device. Tapping any
+ * cover opens that book at your saved spot.
+ * Built from HeroUI pieces: Button, Card, ToggleButtonGroup, Alert and AlertDialog.
  */
-import { Alert, AlertDialog, Button, Card } from '@heroui/react'
+import { Alert, AlertDialog, Button, Card, ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import { useEffect, useRef, useState, type ChangeEvent, type CSSProperties } from 'react'
 import { bookIdFor } from '../lib/bookId'
 import { readBookInfo, readCover } from '../lib/epub'
@@ -14,11 +18,12 @@ import { installer, useCanInstall } from '../lib/install'
 import { hideSplash } from '../lib/splash'
 import { forgetCover } from '../lib/coverUrls'
 import { coverMorphClass } from '../lib/morph'
+import { libraryViewStore, splitLibrary, useLibraryView, type LibraryView } from '../lib/libraryView'
 import { requestPersistentStorage, store, type BookRecord, type ReadingPosition } from '../lib/storage'
 import { canAnimate, withViewTransition } from '../lib/viewTransition'
 import { openBook } from '../route'
 import { BookCover } from './BookCover'
-import { InstallIcon, MoonIcon, PlusIcon, SunIcon, TrashIcon } from './icons'
+import { GridIcon, InstallIcon, ListIcon, MoonIcon, PlusIcon, SunIcon, TrashIcon } from './icons'
 import { Logo } from './Logo'
 
 interface Entry {
@@ -70,8 +75,11 @@ async function fillMissingCovers(entries: Entry[], onFound: (id: string, cover: 
 export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleTheme: () => void }) {
   const [entries, setEntries] = useState<Entry[] | null>(() => shownEntries)
   // Cards rise in only the first time the library shows, not on every return.
-  const [riseIn] = useState(() => shownEntries === null)
-  const list = useRef<HTMLUListElement>(null)
+  // Switching between list and grid turns it off, so the books don't rise in again.
+  const [riseIn, setRiseIn] = useState(() => shownEntries === null)
+  const shelf = useRef<HTMLDivElement>(null)
+  const view = useLibraryView()
+  const { current, rest } = splitLibrary(entries ?? [])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   /** The book waiting for you to confirm "Remove", if any. */
@@ -142,8 +150,30 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
     const [next] = await Promise.all([loadEntries(), wait])
     // The removed card shrinks away and the ones below spring up into the
     // gap (index.css, "list"). Each card gets its own name for this change only.
-    withViewTransition('list', () => setEntries(next), window, () => nameCards(list.current))
+    withViewTransition('list', () => setEntries(next), window, () => nameCards(shelf.current))
     forgetCover(id)
+  }
+
+  function askRemove(book: BookRecord) {
+    setRemoving(book)
+    setRemoveOpen(true)
+  }
+
+  /**
+   * List ↔ grid. Each cover flies from its old spot to its new one while the
+   * text cross-fades (index.css, "list"). Covers keep their shape, so only
+   * they move; stretching whole rows into grid cells would smear the text.
+   */
+  function switchView(next: LibraryView) {
+    withViewTransition(
+      'list',
+      () => {
+        setRiseIn(false)
+        libraryViewStore.set(next)
+      },
+      window,
+      () => nameCovers(shelf.current),
+    )
   }
 
   const pickFile = () => fileInput.current?.click()
@@ -215,51 +245,113 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
         </Card>
       )}
 
-      <ul ref={list} className="space-y-4">
-        {entries?.map(({ book, position, cover }, index) => (
-          // Books rise into place one after another when the library first shows.
-          <li
-            key={book.id}
-            data-card-id={book.id}
-            className={riseIn ? 'rise-in' : undefined}
-            style={{ '--i': Math.min(index, 6) } as CSSProperties}
-          >
-            <Card className="flex-row gap-4 p-3">
-              <button
-                type="button"
-                onClick={() => openBook(book.id)}
-                data-cover-id={book.id}
-                className={`press ${coverMorphClass(book.id)} w-20 shrink-0 self-start rounded-md outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:opacity-80`}
-                aria-label={`Open ${book.title}`}
-              >
-                <BookCover id={book.id} title={book.title} image={cover} />
-              </button>
-              <div className="flex min-w-0 flex-1 flex-col py-1">
-                <p className="line-clamp-2 font-serif text-lg leading-snug font-semibold">{book.title}</p>
-                {book.author && <p className="mt-0.5 truncate text-sm text-muted">{book.author}</p>}
-                <ReadingProgress position={position} />
-                <div className="mt-auto flex items-center gap-2 pt-3">
-                  <Button variant="primary" onPress={() => openBook(book.id)}>
-                    {position ? 'Continue reading' : 'Start reading'}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    isIconOnly
-                    aria-label={`Remove ${book.title}`}
-                    onPress={() => {
-                      setRemoving(book)
-                      setRemoveOpen(true)
-                    }}
-                    className="text-muted"
-                  >
-                    <TrashIcon width={18} height={18} />
-                  </Button>
-                </div>
+      {entries && entries.length > 0 && (
+        <div ref={shelf}>
+          {current && (
+            <section aria-labelledby="reading-now" className="mb-10">
+              <h2 id="reading-now" className="mb-3 font-serif text-lg font-semibold">
+                Reading now
+              </h2>
+              <div data-card-id={current.book.id} className={riseIn ? 'rise-in' : undefined}>
+                <Card className="flex-row gap-5 p-4">
+                  <CoverButton id={current.book.id} title={current.book.title} cover={current.cover} className="w-28" />
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <p className="line-clamp-3 font-serif text-xl leading-snug font-semibold text-balance">
+                      {current.book.title}
+                    </p>
+                    {current.book.author && <p className="mt-1 truncate text-sm text-muted">{current.book.author}</p>}
+                    <ReadingProgress position={current.position} animate={riseIn} />
+                    <div className="mt-auto flex items-center gap-1 pt-4">
+                      <Button variant="primary" onPress={() => openBook(current.book.id)}>
+                        Continue reading
+                      </Button>
+                      <RemoveButton title={current.book.title} onPress={() => askRemove(current.book)} className="ml-auto" />
+                    </div>
+                  </div>
+                </Card>
               </div>
-            </Card>
-          </li>
-        ))}
-      </ul>
+            </section>
+          )}
+
+          {rest.length > 0 && (
+            <section aria-labelledby="more-books">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <h2 id="more-books" className="font-serif text-lg font-semibold">
+                  {current ? 'More books' : 'All books'}{' '}
+                  <span className="ml-1 font-sans text-sm font-medium text-muted tabular-nums">{rest.length}</span>
+                </h2>
+                {/* List or grid. Your choice is remembered on this device (lib/libraryView.ts). */}
+                <ToggleButtonGroup
+                  aria-label="Show books as"
+                  selectionMode="single"
+                  disallowEmptySelection
+                  selectedKeys={[view]}
+                  onSelectionChange={(keys) => {
+                    const [next] = [...keys] as LibraryView[]
+                    if (next && next !== view) switchView(next)
+                  }}
+                >
+                  <ToggleButton id="list" isIconOnly aria-label="List">
+                    <ListIcon width={18} height={18} />
+                  </ToggleButton>
+                  <ToggleButton id="grid" isIconOnly aria-label="Grid">
+                    <ToggleButtonGroup.Separator />
+                    <GridIcon width={18} height={18} />
+                  </ToggleButton>
+                </ToggleButtonGroup>
+              </div>
+
+              {view === 'list' ? (
+                <ul className="divide-y divide-separator">
+                  {rest.map(({ book, position, cover }, index) => (
+                    // Books rise into place one after another when the library first shows.
+                    <li
+                      key={book.id}
+                      data-card-id={book.id}
+                      className={`flex gap-4 py-4 first:pt-1 ${riseIn ? 'rise-in' : ''}`}
+                      style={{ '--i': Math.min(index + 1, 6) } as CSSProperties}
+                    >
+                      <CoverButton id={book.id} title={book.title} cover={cover} className="w-16" />
+                      <div className="flex min-w-0 flex-1 flex-col">
+                        <p className="line-clamp-2 font-serif text-base leading-snug font-semibold">{book.title}</p>
+                        {book.author && <p className="mt-0.5 truncate text-sm text-muted">{book.author}</p>}
+                        <ReadingProgress position={position} animate={riseIn} />
+                        <div className="mt-auto flex items-center gap-1 pt-2.5">
+                          <Button variant="secondary" size="sm" onPress={() => openBook(book.id)}>
+                            {position?.progress ? 'Continue reading' : 'Start reading'}
+                          </Button>
+                          <RemoveButton title={book.title} onPress={() => askRemove(book)} className="ml-auto" />
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <ul className="grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4">
+                  {rest.map(({ book, position, cover }, index) => (
+                    <li
+                      key={book.id}
+                      data-card-id={book.id}
+                      className={`flex min-w-0 flex-col ${riseIn ? 'rise-in' : ''}`}
+                      style={{ '--i': Math.min(index + 1, 6) } as CSSProperties}
+                    >
+                      <CoverButton id={book.id} title={book.title} cover={cover} className="w-full" />
+                      <p className="mt-2.5 line-clamp-2 font-serif text-sm leading-snug font-semibold">{book.title}</p>
+                      <div className="mt-auto flex items-end gap-1">
+                        <div className="min-w-0 flex-1">
+                          {book.author && <p className="mt-0.5 truncate text-xs text-muted">{book.author}</p>}
+                          <ReadingProgress position={position} animate={riseIn} compact />
+                        </div>
+                        <RemoveButton title={book.title} onPress={() => askRemove(book)} className="-mr-2 -mb-2" />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+        </div>
+      )}
 
       {/* "Are you sure?" before removing a book from this device. */}
       <AlertDialog.Backdrop isOpen={removeOpen} onOpenChange={setRemoveOpen}>
@@ -290,25 +382,72 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
 }
 
 /** Gives each book card its own name for the removal animation; returns the tidy-up. */
-function nameCards(list: HTMLUListElement | null) {
-  const cards = [...(list?.querySelectorAll<HTMLElement>('[data-card-id]') ?? [])]
-  for (const card of cards) {
-    card.style.viewTransitionName = `book-card-${(card.dataset.cardId ?? '').replace(/[^\w-]/g, '')}`
-  }
+function nameCards(shelf: HTMLElement | null) {
+  return nameEach(shelf, '[data-card-id]', (el) => `book-card-${el.dataset.cardId ?? ''}`)
+}
+
+/** Gives each cover its own name for the list ↔ grid switch; returns the tidy-up. */
+function nameCovers(shelf: HTMLElement | null) {
+  return nameEach(shelf, '[data-cover-id]', (el) => `book-cover-${el.dataset.coverId ?? ''}`)
+}
+
+function nameEach(root: HTMLElement | null, selector: string, nameFor: (el: HTMLElement) => string) {
+  const els = [...(root?.querySelectorAll<HTMLElement>(selector) ?? [])]
+  for (const el of els) el.style.viewTransitionName = nameFor(el).replace(/[^\w-]/g, '')
   return () => {
-    for (const card of cards) card.style.viewTransitionName = ''
+    for (const el of els) el.style.viewTransitionName = ''
   }
 }
 
-/** "Chapter 12 · 34%" and a thin line that fills as you read. */
-function ReadingProgress({ position }: { position?: ReadingPosition }) {
-  const label = position?.chapterLabel ?? (position ? 'Started' : 'New')
-  const progress = position?.progress
+/** A book's cover as a button that opens it. It also takes part in the cover-to-page morph (lib/morph.ts). */
+function CoverButton({ id, title, cover, className }: { id: string; title: string; cover?: Blob; className: string }) {
   return (
-    <div className="mt-2">
+    <button
+      type="button"
+      onClick={() => openBook(id)}
+      data-cover-id={id}
+      className={`press ${coverMorphClass(id)} ${className} shrink-0 self-start rounded-md outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background active:opacity-80`}
+      aria-label={`Open ${title}`}
+    >
+      <BookCover id={id} title={title} image={cover} />
+    </button>
+  )
+}
+
+/** The bin button. Kept apart from the reading button so a slip of the thumb doesn't hit it. */
+function RemoveButton({ title, onPress, className = '' }: { title: string; onPress: () => void; className?: string }) {
+  return (
+    <Button variant="ghost" isIconOnly aria-label={`Remove ${title}`} onPress={onPress} className={`text-muted ${className}`}>
+      <TrashIcon width={18} height={18} />
+    </Button>
+  )
+}
+
+/**
+ * "Chapter 12 · 34%" and a thin line that fills as you read. `compact` (the
+ * grid) drops the chapter name, which has no room there.
+ */
+function ReadingProgress({
+  position,
+  animate,
+  compact = false,
+}: {
+  position?: ReadingPosition
+  animate: boolean
+  compact?: boolean
+}) {
+  const progress = position?.progress
+  const label = compact && progress !== undefined ? null : (position?.chapterLabel ?? (position ? 'Started' : 'New'))
+  return (
+    <div className={compact ? 'mt-1.5' : 'mt-2'}>
       <p className="flex gap-1.5 text-xs font-medium text-gold-ink">
-        <span className="truncate">{label}</span>
-        {progress !== undefined && <span className="shrink-0 tabular-nums">· {formatPercent(progress)}</span>}
+        {label && <span className="truncate">{label}</span>}
+        {progress !== undefined && (
+          <span className="shrink-0 tabular-nums">
+            {label && '· '}
+            {formatPercent(progress)}
+          </span>
+        )}
       </p>
       {progress !== undefined && (
         <div
@@ -320,7 +459,10 @@ function ReadingProgress({ position }: { position?: ReadingPosition }) {
           className="mt-1.5 h-1 overflow-hidden rounded-full bg-default"
         >
           {/* Fills in from the left when the library shows (index.css, .fill-in). */}
-          <div className="fill-in h-full origin-left rounded-full bg-accent" style={{ transform: `scaleX(${progress})` }} />
+          <div
+            className={`${animate ? 'fill-in ' : ''}h-full origin-left rounded-full bg-accent`}
+            style={{ transform: `scaleX(${progress})` }}
+          />
         </div>
       )}
     </div>
