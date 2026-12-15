@@ -181,8 +181,7 @@ export function ReaderDock({
               {bookAuthor && <p className="truncate text-sm text-muted">{bookAuthor}</p>}
             </div>
           </div>
-          <div className="mx-3 mb-1 h-px bg-separator" />
-
+          <MenuDivider />
           <MenuItem
             ref={firstItem}
             icon={<ListIcon />}
@@ -220,6 +219,7 @@ export function ReaderDock({
               onShowBookmarks()
             }}
           />
+          <MenuDivider />
           <MenuItem
             icon={<AutoScrollIcon />}
             label="Auto scroll"
@@ -239,6 +239,7 @@ export function ReaderDock({
             label={theme === 'dark' ? 'Light theme' : 'Dark theme'}
             onPress={onToggleTheme}
           />
+          <MenuDivider />
           <MenuItem
             icon={<LibraryIcon />}
             label="Your library"
@@ -262,7 +263,7 @@ export function ReaderDock({
               onShowChapters()
             }}
             isDisabled={!chapterCount}
-            className="h-10 rounded-full pr-4 pl-3 text-[0.9375rem] font-normal"
+            className="h-11 rounded-full pr-4 pl-3 text-[0.9375rem] font-normal"
           >
             <ListIcon width={20} height={20} className="text-gold-graphic" />
             {chapterText}
@@ -276,7 +277,7 @@ export function ReaderDock({
             aria-expanded={open}
             aria-controls="reader-menu"
             onPress={() => onOpenChange(!open)}
-            className="size-10 rounded-full"
+            className="size-11 rounded-full"
           >
             {open ? <CloseIcon /> : <MenuIcon />}
           </Button>
@@ -284,6 +285,17 @@ export function ReaderDock({
       </div>
     </>
   )
+}
+
+/**
+ * A hairline between groups of menu rows. The rows stay in the same order;
+ * the lines only show which belong together:
+ *   where you are in the book (Contents, Bookmark this spot, Bookmarks),
+ *   how the page reads (Auto scroll, Reading settings, the theme),
+ *   and leaving the book (Your library).
+ */
+function MenuDivider() {
+  return <div aria-hidden className="mx-3 my-1 h-px bg-separator" />
 }
 
 interface MenuItemProps {

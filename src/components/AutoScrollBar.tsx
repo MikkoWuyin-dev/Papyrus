@@ -38,7 +38,7 @@ export function AutoScrollBar({ state, reason, speed, minSpeed, maxSpeed, onPlay
         isIconOnly
         aria-label={running ? 'Pause auto scroll' : 'Carry on auto scrolling'}
         onPress={running ? onPause : onPlay}
-        className="size-10 rounded-full"
+        className="size-11 rounded-full"
       >
         {running ? <PauseIcon width={18} height={18} /> : <PlayIcon width={18} height={18} />}
       </Button>
@@ -48,11 +48,11 @@ export function AutoScrollBar({ state, reason, speed, minSpeed, maxSpeed, onPlay
         aria-label="Slower"
         isDisabled={speed <= minSpeed}
         onPress={() => onSpeed(speed - 1)}
-        className="size-10 rounded-full"
+        className="size-11 rounded-full"
       >
         <MinusIcon width={20} height={20} />
       </Button>
-      <span aria-live="polite" className="w-[7.5rem] text-center text-sm tabular-nums">
+      <span aria-live="polite" className="w-[6.75rem] text-center text-sm tabular-nums">
         {note}
       </span>
       <Button
@@ -61,12 +61,12 @@ export function AutoScrollBar({ state, reason, speed, minSpeed, maxSpeed, onPlay
         aria-label="Faster"
         isDisabled={speed >= maxSpeed}
         onPress={() => onSpeed(speed + 1)}
-        className="size-10 rounded-full"
+        className="size-11 rounded-full"
       >
         <PlusIcon width={20} height={20} />
       </Button>
       <span aria-hidden className="mx-0.5 h-6 w-px bg-separator" />
-      <Button variant="ghost" isIconOnly aria-label="Turn off auto scroll" onPress={onClose} className="size-10 rounded-full">
+      <Button variant="ghost" isIconOnly aria-label="Turn off auto scroll" onPress={onClose} className="size-11 rounded-full">
         <CloseIcon width={20} height={20} />
       </Button>
     </div>

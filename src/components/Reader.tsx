@@ -800,7 +800,7 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
           chapterEnd,
         )}
 
-      {/* Back to the top of the chapter: bottom right, level with the pill. */}
+      {/* Back to the top of the chapter: bottom right, level with the pill and the same height (52px). */}
       {ready && settings.showBackToTop && (
         <div className="pointer-events-none fixed right-3 bottom-0 z-30 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
           <Button
@@ -809,7 +809,7 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
             aria-label="Back to the top of the chapter"
             excludeFromTabOrder={!scrolledDown || menuOpen}
             onPress={backToTop}
-            className={`glass size-12 rounded-full text-overlay-foreground transition duration-200 motion-reduce:translate-y-0 motion-reduce:transition-opacity ${scrolledDown && !menuOpen ? 'pointer-events-auto translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}
+            className={`glass size-13 rounded-full text-overlay-foreground transition duration-200 motion-reduce:translate-y-0 motion-reduce:transition-opacity ${scrolledDown && !menuOpen ? 'pointer-events-auto translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}
           >
             <ArrowUpIcon />
           </Button>
