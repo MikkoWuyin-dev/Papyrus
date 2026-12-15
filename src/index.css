@@ -301,3 +301,19 @@ body {
 .slider__thumb::after {
   background-color: var(--control-thumb);
 }
+
+/*
+ * Bottom sheets that hold a text box (the Contents list) never grow taller
+ * than the part of the screen you can actually see.
+ *
+ * When the on-screen keyboard opens, Chrome on Android shrinks only the
+ * visible area (the "visual viewport"), not the page, so 85dvh stays the
+ * full-screen height. HeroUI pins the sheet's bottom to the top of the
+ * keyboard, so a sheet that tall pushed its own top (the title, the number
+ * box and Go) up off the screen. React Aria keeps --visual-viewport-height
+ * current as the keyboard opens and closes, so we cap the sheet by it and
+ * the list in the middle shrinks instead.
+ */
+.sheet-fit {
+  max-height: min(85dvh, calc(var(--visual-viewport-height, 100dvh) - max(env(safe-area-inset-top), 0.75rem)));
+}

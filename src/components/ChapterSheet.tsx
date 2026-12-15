@@ -5,6 +5,10 @@
  * close it by dragging the handle down, tapping outside it, the X, or the
  * Escape key on a laptop. HeroUI (via React Aria) handles all of that, plus
  * keeping keyboard focus inside the sheet while it's open.
+ *
+ * The sheet also shrinks to fit above the phone's on-screen keyboard (the
+ * .sheet-fit class in index.css), so the number box and Go stay in view
+ * while you type.
  */
 import { Button, Drawer, Input, Label, TextField } from '@heroui/react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
@@ -47,11 +51,12 @@ export function ChapterSheet({ open, chapters, currentNumber, onPick, onClose }:
   return (
     <Drawer.Backdrop isOpen={open} onOpenChange={(isOpen) => !isOpen && onClose()} variant="opaque">
       <Drawer.Content placement="bottom">
-        <Drawer.Dialog aria-label="Contents" className="glass-strong mx-auto flex max-h-[85dvh] w-full max-w-xl flex-col">
+        <Drawer.Dialog aria-label="Contents" className="glass-strong sheet-fit mx-auto flex w-full max-w-xl flex-col">
           <Drawer.Handle />
-          <Drawer.CloseTrigger aria-label="Close contents" />
-          <Drawer.Header>
+          {/* The title and the X share one row, with room below before the number box. */}
+          <Drawer.Header className="mb-4 flex-row items-center justify-between gap-3">
             <Drawer.Heading className="font-serif text-lg font-semibold">Contents</Drawer.Heading>
+            <Drawer.CloseTrigger aria-label="Close contents" className="static shrink-0" />
           </Drawer.Header>
 
           <form onSubmit={go} className="flex items-end gap-2 px-1 pb-3">
