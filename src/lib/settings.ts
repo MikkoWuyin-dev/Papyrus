@@ -72,6 +72,10 @@ export interface AccentOption {
   fill: string
   /** Text and icons on top of `fill`. */
   onFill: string
+  /** Button colour in the light theme, when it differs from `fill`. */
+  fillLight?: string
+  /** Text and icons on top of `fillLight`. */
+  onFillLight?: string
   /** The accent as TEXT (links, highlights) on light pages. Darker than `fill`, so it's readable. */
   inkLight: string
   /** The accent as text on dark pages. */
@@ -80,8 +84,17 @@ export interface AccentOption {
 
 /** Accent colours for buttons, links and highlights. The first is the brand default. */
 export const ACCENTS = [
-  { id: 'brand', label: 'Baby blue', fill: '#89cff0', onFill: '#0a2a43', inkLight: '#1c6e9e', inkDark: '#89cff0' },
-  { id: 'gold', label: 'Radiant gold', fill: '#ffc629', onFill: '#0a2a43', inkLight: '#7d5900', inkDark: '#ffc629' },
+  {
+    id: 'brand',
+    label: 'Lapis',
+    fill: '#8eabff',
+    onFill: '#0b1633',
+    fillLight: '#2f5bbf',
+    onFillLight: '#ffffff',
+    inkLight: '#2f5bbf',
+    inkDark: '#8eabff',
+  },
+  { id: 'gold', label: 'Gold', fill: '#e0b04a', onFill: '#0b1633', inkLight: '#7a5800', inkDark: '#e0b04a' },
   { id: 'teal', label: 'Teal', fill: '#5fd4c4', onFill: '#06302b', inkLight: '#0b6359', inkDark: '#5fd4c4' },
   { id: 'green', label: 'Green', fill: '#8fd694', onFill: '#0f3313', inkLight: '#2a6a2f', inkDark: '#8fd694' },
   { id: 'purple', label: 'Purple', fill: '#b9a6ff', onFill: '#241452', inkLight: '#5639c2', inkDark: '#b9a6ff' },

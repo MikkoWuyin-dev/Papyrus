@@ -180,6 +180,10 @@ describe('colours are readable', () => {
     expect(contrastRatio(accent.onFill, accent.fill)).toBeGreaterThanOrEqual(AA)
   })
 
+  it.each(ACCENTS.filter((a) => 'fillLight' in a))('$label: text on the light-theme button is readable', (accent) => {
+    expect(contrastRatio(accent.onFillLight, accent.fillLight)).toBeGreaterThanOrEqual(AA)
+  })
+
   it.each(ACCENTS)('$label: links are readable on every light page', (accent) => {
     for (const bg of LIGHT_BACKGROUNDS) expect(contrastRatio(accent.inkLight, bg.page)).toBeGreaterThanOrEqual(AA)
   })

@@ -9,14 +9,14 @@
  */
 import { useEffect, useState } from 'react'
 
-// Gradients built around the brand: baby blue, navy and gold, plus a few
-// calm neighbours so a shelf of books doesn't look identical.
+// Gradients built around the brand: lapis and gold, plus a few calm
+// neighbours so a shelf of books doesn't look identical.
 const PALETTES = [
-  ['#89cff0', '#1c6e9e'],
-  ['#1c6e9e', '#0a2a43'],
-  ['#ffc629', '#8c6400'],
-  ['#4f8fb8', '#0a2a43'],
-  ['#d9a521', '#5c4200'],
+  ['#8eabff', '#2f5bbf'],
+  ['#2f5bbf', '#1e3a7a'],
+  ['#e0b04a', '#7a5800'],
+  ['#5b7fd6', '#16294f'],
+  ['#c9963a', '#5c4200'],
   ['#5fb3a9', '#14504a'],
 ]
 
@@ -77,7 +77,7 @@ export function BookCover({
     >
       <div className="absolute inset-y-0 left-0 w-1.5 bg-black/15" />
       {/*
-        White text on the paler gradients (baby blue, gold) is too faint to
+        White text on the paler gradients (bright lapis, gold) is too faint to
         read, so a soft shadow rises from the bottom behind the title. The
         colours above it stay as they are.
       */}

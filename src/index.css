@@ -11,95 +11,94 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Brand palette
+ * Brand palette: lapis + gold (Egyptian lapis lazuli and gold, for Thoth)
  * -------------
- * Baby blue  #89CFF0  main brand colour (buttons, highlights, the ibis on dark)
- * Navy       #0A2A43  text on baby blue, the ibis on light
- * Blue ink   #1C6E9E  blue TEXT on light backgrounds (baby blue is too pale to read there)
- * Radiant gold        #FFC629  accents, icons, the standard in the logo on dark
- * Gold (graphics)     #B58000  gold icons and shapes on light backgrounds
- * Gold ink            #8C6400  gold TEXT on light backgrounds
+ * Lapis          #2F5BBF  buttons, links and the focus ring on light pages (white text on it)
+ * Bright lapis   #8EABFF  the same on dark pages (deep navy #0B1633 text on it)
+ * Deep lapis     #1E3A7A  the ibis in the logo on light pages
+ * Gold           #E0B04A  accents, icons and gold text on dark pages
+ * Gold (graphics)#9A6F12  gold icons and shapes on light pages
+ * Gold ink       #7A5800  gold TEXT on light pages
+ *
+ * Surfaces are warm neutrals (papyrus white, warm near-black); the brand
+ * colours only show up as accents.
  *
  * HeroUI reads its colours from CSS variables (--accent, --background, …).
- * We set those to the brand palette below, once for light and once for dark.
+ * We set those below, once for light and once for dark.
  * Hover and "soft" shades are worked out by HeroUI from these.
  */
 @layer theme {
   /* The same in both themes */
   :root {
-    --brand-blue: #89cff0;
-    --brand-navy: #0a2a43;
-    --brand-gold: #ffc629;
-
-    --accent: var(--brand-blue);
-    --accent-foreground: var(--brand-navy);
+    --brand-lapis: #2f5bbf;
+    --brand-lapis-bright: #8eabff;
+    --brand-lapis-deep: #1e3a7a;
+    --brand-navy: #0b1633;
+    --brand-gold: #e0b04a;
     --radius: 0.75rem;
   }
 
-  /*
-   * Light theme: near-white neutral surfaces. Baby blue and gold only show
-   * up as accents (buttons, selected states, icons, progress, links).
-   */
+  /* Light theme: warm papyrus-white surfaces. */
   :root,
   .light,
   [data-theme="light"] {
-    --background: #f7f8fa;
-    --foreground: #14181d;
-    --surface: #ffffff;
-    --surface-secondary: #f1f3f6;
-    --surface-tertiary: #e8ebef;
-    --overlay: #ffffff;
-    --muted: #5c6570;
-    --default: #eceff3;
-    --default-foreground: #14181d;
-    --field-background: #ffffff;
-    --border: #dde1e6;
-    --separator: #e7eaee;
+    --background: #f8f5ee;
+    --foreground: #1a1712;
+    --surface: #fffdf8;
+    --surface-secondary: #f3efe6;
+    --surface-tertiary: #eae5da;
+    --overlay: #fffdf8;
+    --muted: #645d52;
+    --default: #eee9df;
+    --default-foreground: #1a1712;
+    --field-background: #fffdf8;
+    --border: #e0d9cc;
+    --separator: #e9e3d8;
 
-    /* Baby blue fails contrast as text or a focus ring on white, so use the deeper ink. */
-    --accent-soft-foreground: #1c6e9e;
-    --focus: #1c6e9e;
-    --link: #1c6e9e;
+    --accent: var(--brand-lapis);
+    --accent-foreground: #ffffff;
+    --accent-soft-foreground: var(--brand-lapis);
+    --focus: var(--brand-lapis);
+    --link: var(--brand-lapis);
 
-    --blue-ink: #1c6e9e;
-    --gold-graphic: #b58000;
-    --gold-ink: #8c6400;
-    --logo-ibis: var(--brand-navy);
+    --blue-ink: var(--brand-lapis);
+    --gold-graphic: #9a6f12;
+    --gold-ink: #7a5800;
+    --logo-ibis: var(--brand-lapis-deep);
     --logo-gold: var(--gold-graphic);
 
     /* Liquid glass (see .glass below) */
-    --glass-edge: rgb(20 24 29 / 0.08);
-    --glass-shine: rgb(255 255 255 / 0.9);
-    --glass-shadow: 0 10px 30px -14px rgb(20 24 29 / 0.28);
+    --glass-edge: rgb(26 23 18 / 0.08);
+    --glass-shine: rgb(255 253 248 / 0.9);
+    --glass-shadow: 0 10px 30px -14px rgb(26 23 18 / 0.28);
   }
 
-  /*
-   * Dark theme: near-black surfaces with a faint cool tint. Brand colours
-   * are accents only, as in the light theme.
-   */
+  /* Dark theme: warm near-black surfaces. */
   .dark,
   [data-theme="dark"] {
-    --background: #0b0d10;
-    --foreground: #e9edf1;
-    --surface: #14171b;
-    --surface-secondary: #191d22;
-    --surface-tertiary: #20252b;
-    --overlay: #171b20;
-    --muted: #9aa3ad;
-    --default: #20252b;
-    --default-foreground: #e9edf1;
-    --field-background: #14171b;
-    --border: #2a3038;
-    --separator: #22282f;
+    --background: #0e0d0b;
+    --foreground: #ede8df;
+    --surface: #181613;
+    --surface-secondary: #1d1b17;
+    --surface-tertiary: #25221d;
+    --overlay: #1b1915;
+    --muted: #a39c90;
+    --default: #25221d;
+    --default-foreground: #ede8df;
+    --field-background: #181613;
+    --border: #2f2b25;
+    --separator: #26231e;
 
-    --accent-soft-foreground: var(--brand-blue);
-    --focus: var(--brand-blue);
-    --link: var(--brand-blue);
+    --accent: var(--brand-lapis-bright);
+    --accent-foreground: var(--brand-navy);
+    --accent-soft-foreground: var(--brand-lapis-bright);
+    --focus: var(--brand-lapis-bright);
+    --link: var(--brand-lapis-bright);
 
-    --blue-ink: var(--brand-blue);
+    --blue-ink: var(--brand-lapis-bright);
     --gold-graphic: var(--brand-gold);
     --gold-ink: var(--brand-gold);
-    --logo-ibis: var(--brand-blue);
+    --logo-ibis: var(--brand-lapis-bright);
     --logo-gold: var(--brand-gold);
 
     --glass-edge: rgb(255 255 255 / 0.09);
