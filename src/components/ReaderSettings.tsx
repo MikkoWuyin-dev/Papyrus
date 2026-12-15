@@ -39,167 +39,190 @@ export function ReaderSettings({ theme, onLayoutSettled }: Props) {
   const settle = () => onLayoutSettled()
 
   return (
-    <div className="space-y-6 px-3 pt-1 pb-3">
-      <NumberSlider
-        label="Text size"
-        value={settings.textSize}
-        range={RANGES.textSize}
-        format={(v) => `${v}`}
-        onChange={(textSize) => set({ textSize })}
-        onChangeEnd={settle}
-        start={<span className="text-xs font-semibold">A</span>}
-        end={<span className="text-lg font-semibold">A</span>}
-      />
+    // Four groups, split by hairlines: the letters (size, font), the spacing
+    // and shape of the text, the colours, and what shows while you read.
+    // Tight gaps inside a group, wide ones between groups.
+    <div className="divide-y divide-separator px-3">
+      <Group first>
+        <NumberSlider
+          label="Text size"
+          value={settings.textSize}
+          range={RANGES.textSize}
+          format={(v) => `${v}`}
+          onChange={(textSize) => set({ textSize })}
+          onChangeEnd={settle}
+          start={<span className="text-xs font-semibold">A</span>}
+          end={<span className="text-lg font-semibold">A</span>}
+        />
 
-      <Section title="Font">
-        <div role="radiogroup" aria-label="Font" className="grid grid-cols-2 gap-2">
-          {FONTS.map((font) => (
-            <Choice
-              key={font.id}
-              selected={settings.font === font.id}
-              onSelect={() => {
-                set({ font: font.id })
-                settle()
-              }}
-              label={font.label}
-              className="h-11 justify-center text-[0.9375rem]"
-              style={font.family ? { fontFamily: font.family } : undefined}
-            >
-              {font.label}
-            </Choice>
-          ))}
-        </div>
-      </Section>
+        <Section title="Font">
+          {/* The book's own font spans the top row; the four Papyrus fonts sit two by two under it. */}
+          <div role="radiogroup" aria-label="Font" className="grid grid-cols-2 gap-2">
+            {FONTS.map((font, index) => (
+              <Choice
+                key={font.id}
+                selected={settings.font === font.id}
+                onSelect={() => {
+                  set({ font: font.id })
+                  settle()
+                }}
+                label={font.label}
+                className={`h-11 justify-center text-[0.9375rem] ${index === 0 ? 'col-span-2' : ''}`}
+                style={font.family ? { fontFamily: font.family } : undefined}
+              >
+                {font.label}
+              </Choice>
+            ))}
+          </div>
+        </Section>
+      </Group>
 
-      <NumberSlider
-        label="Line height"
-        value={settings.lineHeight}
-        range={RANGES.lineHeight}
-        format={(v) => v.toFixed(1)}
-        onChange={(lineHeight) => set({ lineHeight })}
-        onChangeEnd={settle}
-      />
+      <Group>
 
-      <NumberSlider
-        label="Paragraph spacing"
-        value={settings.paragraphSpacing}
-        range={RANGES.paragraphSpacing}
-        format={(v) => `${v} px`}
-        onChange={(paragraphSpacing) => set({ paragraphSpacing })}
-        onChangeEnd={settle}
-      />
+        <NumberSlider
+          label="Line height"
+          value={settings.lineHeight}
+          range={RANGES.lineHeight}
+          format={(v) => v.toFixed(1)}
+          onChange={(lineHeight) => set({ lineHeight })}
+          onChangeEnd={settle}
+        />
 
-      <Section title="Text alignment">
-        <ToggleButtonGroup
-          aria-label="Text alignment"
-          selectionMode="single"
-          disallowEmptySelection
-          fullWidth
-          selectedKeys={[settings.align]}
-          onSelectionChange={(keys) => {
-            const [align] = [...keys] as TextAlign[]
-            if (!align) return
-            set({ align })
-            settle()
-          }}
-        >
-          <ToggleButton id="book">Book’s own</ToggleButton>
-          <ToggleButton id="left">
-            <ToggleButtonGroup.Separator />
-            Left
-          </ToggleButton>
-          <ToggleButton id="justify">
-            <ToggleButtonGroup.Separator />
-            Justify
-          </ToggleButton>
-        </ToggleButtonGroup>
-      </Section>
+        <NumberSlider
+          label="Paragraph spacing"
+          value={settings.paragraphSpacing}
+          range={RANGES.paragraphSpacing}
+          format={(v) => `${v} px`}
+          onChange={(paragraphSpacing) => set({ paragraphSpacing })}
+          onChangeEnd={settle}
+        />
 
-      <Section title="Paragraph indent">
-        <ToggleButtonGroup
-          aria-label="Paragraph indent"
-          selectionMode="single"
-          disallowEmptySelection
-          fullWidth
-          selectedKeys={[settings.indent]}
-          onSelectionChange={(keys) => {
-            const [indent] = [...keys] as ParagraphIndent[]
-            if (!indent) return
-            set({ indent })
-            settle()
-          }}
-        >
-          <ToggleButton id="book">Book’s own</ToggleButton>
-          <ToggleButton id="none">
-            <ToggleButtonGroup.Separator />
-            None
-          </ToggleButton>
-          <ToggleButton id="indent">
-            <ToggleButtonGroup.Separator />
-            Indent
-          </ToggleButton>
-        </ToggleButtonGroup>
-      </Section>
+        <Section title="Text alignment">
+          <ToggleButtonGroup
+            aria-label="Text alignment"
+            selectionMode="single"
+            disallowEmptySelection
+            fullWidth
+            selectedKeys={[settings.align]}
+            onSelectionChange={(keys) => {
+              const [align] = [...keys] as TextAlign[]
+              if (!align) return
+              set({ align })
+              settle()
+            }}
+          >
+            <ToggleButton id="book">Book’s own</ToggleButton>
+            <ToggleButton id="left">
+              <ToggleButtonGroup.Separator />
+              Left
+            </ToggleButton>
+            <ToggleButton id="justify">
+              <ToggleButtonGroup.Separator />
+              Justify
+            </ToggleButton>
+          </ToggleButtonGroup>
+        </Section>
 
-      <Section title="Page colour" hint={theme === 'dark' ? 'Dark theme' : 'Light theme'}>
-        <PageSwatches settings={settings} theme={theme} />
-      </Section>
+        <Section title="Paragraph indent">
+          <ToggleButtonGroup
+            aria-label="Paragraph indent"
+            selectionMode="single"
+            disallowEmptySelection
+            fullWidth
+            selectedKeys={[settings.indent]}
+            onSelectionChange={(keys) => {
+              const [indent] = [...keys] as ParagraphIndent[]
+              if (!indent) return
+              set({ indent })
+              settle()
+            }}
+          >
+            <ToggleButton id="book">Book’s own</ToggleButton>
+            <ToggleButton id="none">
+              <ToggleButtonGroup.Separator />
+              None
+            </ToggleButton>
+            <ToggleButton id="indent">
+              <ToggleButtonGroup.Separator />
+              Indent
+            </ToggleButton>
+          </ToggleButtonGroup>
+        </Section>
 
-      <Section title="Accent colour" hint="Buttons and links">
-        <div role="radiogroup" aria-label="Accent colour" className="flex flex-wrap gap-2.5">
-          {ACCENTS.map((accent) => (
-            <Swatch
-              key={accent.id}
-              label={accent.label}
-              selected={settings.accent === accent.id}
-              background={theme === 'light' && 'fillLight' in accent ? accent.fillLight : accent.fill}
-              tick={theme === 'light' && 'onFillLight' in accent ? accent.onFillLight : accent.onFill}
-              onSelect={() => set({ accent: accent.id })}
+      </Group>
+
+      <Group>
+        <Section title="Page colour" hint={theme === 'dark' ? 'Dark theme' : 'Light theme'}>
+          <PageSwatches settings={settings} theme={theme} />
+        </Section>
+
+        <Section title="Accent colour" hint="Buttons and links">
+          <div role="radiogroup" aria-label="Accent colour" className="flex flex-wrap gap-2.5">
+            {ACCENTS.map((accent) => (
+              <Swatch
+                key={accent.id}
+                label={accent.label}
+                selected={settings.accent === accent.id}
+                background={theme === 'light' && 'fillLight' in accent ? accent.fillLight : accent.fill}
+                tick={theme === 'light' && 'onFillLight' in accent ? accent.onFillLight : accent.onFill}
+                onSelect={() => set({ accent: accent.id })}
+              />
+            ))}
+          </div>
+        </Section>
+
+      </Group>
+
+      <Group>
+        <Section title="While reading">
+          <div className="space-y-3">
+            <Toggle
+              label="Back-to-top button"
+              isSelected={settings.showBackToTop}
+              onChange={(showBackToTop) => set({ showBackToTop })}
             />
-          ))}
-        </div>
-      </Section>
+            <Toggle
+              label="Auto next chapter"
+              hint="At the end of a chapter, the next opens after 3 seconds"
+              isSelected={settings.autoNextChapter}
+              onChange={(autoNextChapter) => set({ autoNextChapter })}
+            />
+          </div>
+        </Section>
 
-      <Section title="While reading">
-        <div className="space-y-3">
-          <Toggle
-            label="Back-to-top button"
-            isSelected={settings.showBackToTop}
-            onChange={(showBackToTop) => set({ showBackToTop })}
-          />
-          <Toggle
-            label="Auto next chapter"
-            hint="At the end of a chapter, the next opens after 3 seconds"
-            isSelected={settings.autoNextChapter}
-            onChange={(autoNextChapter) => set({ autoNextChapter })}
-          />
-        </div>
-      </Section>
+        <Section title="Progress">
+          <div className="space-y-3">
+            <Toggle label="Percent read" isSelected={settings.showPercent} onChange={(showPercent) => set({ showPercent })} />
+            <Toggle label="Place in contents (19/81)" isSelected={settings.showChapter} onChange={(showChapter) => set({ showChapter })} />
+            <Toggle
+              label="Progress bar"
+              isSelected={settings.showProgressBar}
+              onChange={(showProgressBar) => set({ showProgressBar })}
+            />
+          </div>
+        </Section>
 
-      <Section title="Progress">
-        <div className="space-y-3">
-          <Toggle label="Percent read" isSelected={settings.showPercent} onChange={(showPercent) => set({ showPercent })} />
-          <Toggle label="Place in contents (19/81)" isSelected={settings.showChapter} onChange={(showChapter) => set({ showChapter })} />
-          <Toggle
-            label="Progress bar"
-            isSelected={settings.showProgressBar}
-            onChange={(showProgressBar) => set({ showProgressBar })}
-          />
-        </div>
-      </Section>
+      </Group>
 
-      <Button
-        variant="tertiary"
-        fullWidth
-        onPress={() => {
-          settingsStore.reset()
-          settle()
-        }}
-      >
-        Reset to default
-      </Button>
+      <div className="pt-5 pb-3">
+        <Button
+          variant="tertiary"
+          fullWidth
+          onPress={() => {
+            settingsStore.reset()
+            settle()
+          }}
+        >
+          Reset to default
+        </Button>
+      </div>
     </div>
   )
+}
+
+/** One group of settings. */
+function Group({ first = false, children }: { first?: boolean; children: ReactNode }) {
+  return <div className={`space-y-5 ${first ? 'pt-1 pb-5' : 'py-5'}`}>{children}</div>
 }
 
 /** The page colours for the theme you're in: light pages in light mode, dark pages in dark mode. */
