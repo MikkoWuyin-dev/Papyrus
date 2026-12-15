@@ -21,10 +21,15 @@ export function useTheme() {
   const [theme, setTheme] = useState<ReaderTheme>(initialTheme)
 
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark')
+    // HeroUI reads the theme from <html>: the "dark"/"light" class and data-theme.
+    const root = document.documentElement
+    root.classList.toggle('dark', theme === 'dark')
+    root.classList.toggle('light', theme === 'light')
+    root.dataset.theme = theme
+    // The phone's status bar colour, matched to the page background.
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', theme === 'dark' ? '#121212' : '#ffffff')
+      ?.setAttribute('content', theme === 'dark' ? '#0b141c' : '#f5f9fc')
   }, [theme])
 
   const toggleTheme = useCallback(() => {

@@ -1,4 +1,4 @@
-/** Small line icons, drawn to match the thin SF Symbols look of Apple Books. */
+/** Small line icons used around the app (24×24, drawn with the current text colour). */
 import type { SVGProps } from 'react'
 
 const base = {
@@ -65,5 +65,24 @@ export const BookIcon = (p: IconProps) => (
   <svg {...base} {...p}>
     <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z" />
     <path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" />
+  </svg>
+)
+
+/** Two lines, like Vercel's mobile menu button. */
+export const MenuIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M5 9h14M5 15h14" />
+  </svg>
+)
+
+export const LibraryIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M5 4v16M9 4v16M13.5 4.5l5 15" />
+  </svg>
+)
+
+export const TrashIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
   </svg>
 )

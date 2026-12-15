@@ -2,13 +2,15 @@
  * A stand-in cover until Version 2 pulls real covers out of each EPUB.
  * The colour comes from the book's id, so each book keeps its own colour.
  */
+// Gradients built around the brand: baby blue, navy and gold, plus a few
+// calm neighbours so a shelf of books doesn't look identical.
 const PALETTES = [
-  ['#f97316', '#9a3412'],
-  ['#0ea5e9', '#1e3a8a'],
-  ['#10b981', '#065f46'],
-  ['#e11d48', '#7f1d1d'],
-  ['#8b5cf6', '#3b0764'],
-  ['#f59e0b', '#78350f'],
+  ['#89cff0', '#1c6e9e'],
+  ['#1c6e9e', '#0a2a43'],
+  ['#ffc629', '#8c6400'],
+  ['#4f8fb8', '#0a2a43'],
+  ['#d9a521', '#5c4200'],
+  ['#5fb3a9', '#14504a'],
 ]
 
 export function BookCover({ id, title, className = '' }: { id: string; title: string; className?: string }) {

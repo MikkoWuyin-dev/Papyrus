@@ -2,6 +2,7 @@
  * The top of the app: decides which screen to show.
  * Home lists your books; Reader shows one. See route.ts for how.
  */
+import { Button } from '@heroui/react'
 import { useEffect, useState } from 'react'
 import { Home } from './components/Home'
 import { Reader } from './components/Reader'
@@ -57,9 +58,9 @@ function ReaderScreen({ bookId, theme, onToggleTheme }: { bookId: string; theme:
       <div className="grid min-h-dvh place-items-center p-8 text-center">
         <div>
           <p className="font-serif text-lg font-semibold">This book isn’t on this device anymore.</p>
-          <button type="button" onClick={goHome} className="mt-4 font-semibold text-accent">
-            Back to your books
-          </button>
+          <Button variant="primary" onPress={goHome} className="mt-4">
+            Back to your library
+          </Button>
         </div>
       </div>
     )

@@ -1,34 +1,117 @@
+/*
+ * Papyrus styles.
+ *
+ * Order matters: Tailwind first, then HeroUI's component styles, then our
+ * own brand theme on top (HeroUI docs: "Always import tailwindcss first").
+ */
 @import "tailwindcss";
+@import "@heroui/styles";
 
 /* `dark:` styles apply when <html> has the "dark" class (see theme.ts). */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+ * Brand palette
+ * -------------
+ * Baby blue  #89CFF0  main brand colour (buttons, highlights, the ibis on dark)
+ * Navy       #0A2A43  text on baby blue, the ibis on light
+ * Blue ink   #1C6E9E  blue TEXT on light backgrounds (baby blue is too pale to read there)
+ * Radiant gold        #FFC629  accents, icons, the standard in the logo on dark
+ * Gold (graphics)     #B58000  gold icons and shapes on light backgrounds
+ * Gold ink            #8C6400  gold TEXT on light backgrounds
+ *
+ * HeroUI reads its colours from CSS variables (--accent, --background, …).
+ * We set those to the brand palette below, once for light and once for dark.
+ * Hover and "soft" shades are worked out by HeroUI from these.
+ */
+@layer theme {
+  /* The same in both themes */
+  :root {
+    --brand-blue: #89cff0;
+    --brand-navy: #0a2a43;
+    --brand-gold: #ffc629;
+
+    --accent: var(--brand-blue);
+    --accent-foreground: var(--brand-navy);
+    --radius: 0.75rem;
+  }
+
+  :root,
+  .light,
+  [data-theme="light"] {
+    --background: #f5f9fc;
+    --foreground: #13202b;
+    --surface: #ffffff;
+    --surface-secondary: #eef5fa;
+    --surface-tertiary: #e4eef6;
+    --overlay: #ffffff;
+    --muted: #5b6b78;
+    --default: #e6f1f8;
+    --default-foreground: #13202b;
+    --field-background: #ffffff;
+    --border: #d9e5ee;
+    --separator: #e3ecf3;
+
+    /* Baby blue fails contrast as text or a focus ring on white, so use the deeper ink. */
+    --accent-soft-foreground: #1c6e9e;
+    --focus: #1c6e9e;
+    --link: #1c6e9e;
+
+    --blue-ink: #1c6e9e;
+    --gold-graphic: #b58000;
+    --gold-ink: #8c6400;
+    --logo-ibis: var(--brand-navy);
+    --logo-gold: var(--gold-graphic);
+  }
+
+  .dark,
+  [data-theme="dark"] {
+    --background: #0b141c;
+    --foreground: #eaf2f8;
+    --surface: #132231;
+    --surface-secondary: #182a3b;
+    --surface-tertiary: #1d3246;
+    --overlay: #172a3b;
+    --muted: #93a4b3;
+    --default: #1d3246;
+    --default-foreground: #eaf2f8;
+    --field-background: #132231;
+    --border: #243a4f;
+    --separator: #1f3346;
+
+    --accent-soft-foreground: var(--brand-blue);
+    --focus: var(--brand-blue);
+    --link: var(--brand-blue);
+
+    --blue-ink: var(--brand-blue);
+    --gold-graphic: var(--brand-gold);
+    --gold-ink: var(--brand-gold);
+    --logo-ibis: var(--brand-blue);
+    --logo-gold: var(--brand-gold);
+  }
+}
+
+/* Make the brand colours usable as Tailwind classes, e.g. text-blue-ink, bg-gold. */
+@theme inline {
+  --color-gold: var(--brand-gold);
+  --color-navy: var(--brand-navy);
+  --color-blue-ink: var(--blue-ink);
+  --color-gold-ink: var(--gold-ink);
+  --color-gold-graphic: var(--gold-graphic);
+}
+
 @theme {
-  /* Apple Books' orange */
-  --color-accent: #f08a00;
-  /* ui-serif is "New York" on Apple devices, like Apple Books' titles */
   --font-serif: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
-  --font-sans: system-ui, -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
 }
 
 html {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
 }
-html.dark {
-  color-scheme: dark;
-}
 
 body {
   margin: 0;
-  background: #ffffff;
-  color: #1d1d1f;
-  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
-}
-html.dark body {
-  background: #121212;
-  color: #f2f2f7;
 }
 
 /*
@@ -40,4 +123,34 @@ html.dark body {
 .reader-viewer iframe {
   color-scheme: light;
   background: transparent;
+}
+
+/*
+ * The end-of-chapter card lives inside the book engine's scroll box, right
+ * after the chapter. That box sets line-height and word-spacing to 0 for its
+ * own layout, so we put normal text spacing back for our card.
+ */
+.chapter-end {
+  line-height: normal;
+  word-spacing: normal;
+}
+
+/* The reader menu slides up from the floating pill (see ReaderDock.tsx). */
+.dock-panel {
+  transition:
+    transform 320ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 200ms ease;
+  transform-origin: bottom center;
+}
+.dock-backdrop {
+  transition: opacity 250ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dock-panel,
+  .dock-backdrop {
+    transition: opacity 120ms linear;
+  }
+  .dock-panel[data-open="false"] {
+    transform: none !important;
+  }
 }
