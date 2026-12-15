@@ -104,6 +104,12 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
   const autoNext = useRef<AutoNext | null>(null)
   /** The next chapter, for auto next (which runs outside React's render). */
   const nextHref = useRef<string | undefined>(undefined)
+  /**
+   * True while the chapter on its way in was opened by reading on (Next or
+   * auto next). A short chapter reached that way moves on by itself with
+   * auto next; one you jumped to (chapter list, bookmark) stays put.
+   */
+  const readingOn = useRef(false)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [bookmarks, setBookmarks] = useState<Bookmark[]>([])
@@ -199,7 +205,13 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
       onFire: () => {
         const href = nextHref.current
         if (!alive || !href) return
-        void rendition.display(href).then(() => scroller?.scrollTo({ top: 0 }))
+        readingOn.current = true
+        rendition.display(href).then(
+          () => scroller?.scrollTo({ top: 0 }),
+          () => {
+            readingOn.current = false
+          },
+        )
       },
     })
     autoNext.current = auto
@@ -274,7 +286,10 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
       }
       placeChapterEnd()
       watchSizes()
-      auto.chapterShown() // a new chapter: auto next waits for you to scroll again
+      // A new chapter: auto next waits for you to scroll again (or, for a
+      // short one you read on to, for it to settle).
+      auto.chapterShown({ readOn: readingOn.current })
+      readingOn.current = false
       scrolling.chapterShown() // auto scroll carries on if it only stopped at the chapter's end
       measure()
     })
@@ -555,7 +570,10 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
   const goNext = useCallback(() => {
     if (!neighbours.next) return
     autoNext.current?.cancel()
-    void show(neighbours.next.href)
+    readingOn.current = true
+    show(neighbours.next.href).catch(() => {
+      readingOn.current = false
+    })
   }, [neighbours.next, show])
   const goPrevious = useCallback(() => {
     if (!neighbours.prev) return

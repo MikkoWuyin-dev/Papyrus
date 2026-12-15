@@ -118,7 +118,7 @@ describe('auto next chapter', () => {
     vi.advanceTimersByTime(3000)
     expect(onFire).toHaveBeenCalledTimes(1)
 
-    auto.chapterShown() // the next chapter opens at the top
+    auto.chapterShown({ readOn: true }) // auto next opened the next chapter, at the top
     auto.scrolled({ top: 0, height: 500, view: 600 }) // short chapter: already at its end
     expect(onCountdown).toHaveBeenLastCalledWith(null) // no instant skip
     clock += 800
@@ -166,7 +166,7 @@ describe('auto next on short chapters', () => {
 
   it('a chapter that fits on the screen moves on by itself, with no scrolling', () => {
     const auto = make()
-    auto.chapterShown()
+    auto.chapterShown({ readOn: true })
     auto.scrolled(SHORT)
     wait(800)
     expect(onCountdown).toHaveBeenLastCalledWith(3)
@@ -177,7 +177,7 @@ describe('auto next on short chapters', () => {
   it('a run of short chapters goes one at a time, each with a full countdown', () => {
     const auto = make()
     for (let chapter = 1; chapter <= 3; chapter++) {
-      auto.chapterShown()
+      auto.chapterShown({ readOn: true })
       auto.scrolled(SHORT)
       wait(800 + 2999)
       expect(onFire).toHaveBeenCalledTimes(chapter - 1) // not yet
@@ -188,7 +188,7 @@ describe('auto next on short chapters', () => {
 
   it('"Stay here" on a short chapter holds, even when the page is measured again', () => {
     const auto = make()
-    auto.chapterShown()
+    auto.chapterShown({ readOn: true })
     auto.scrolled(SHORT)
     wait(800)
     auto.cancel()
@@ -198,9 +198,18 @@ describe('auto next on short chapters', () => {
     expect(onFire).not.toHaveBeenCalled()
   })
 
+  it("a short chapter you jumped to (chapter list, bookmark, reopening the book) stays put", () => {
+    const auto = make()
+    auto.chapterShown() // not by reading on
+    auto.scrolled(SHORT)
+    wait(10_000)
+    expect(onCountdown).not.toHaveBeenCalled()
+    expect(onFire).not.toHaveBeenCalled()
+  })
+
   it('stops if the chapter turns out longer once its picture loads', () => {
     const auto = make()
-    auto.chapterShown()
+    auto.chapterShown({ readOn: true })
     auto.scrolled(SHORT)
     wait(800)
     expect(onCountdown).toHaveBeenLastCalledWith(3)

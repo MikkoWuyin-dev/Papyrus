@@ -11,7 +11,10 @@
  *   you've moved the page yourself, a moment after the chapter appeared.
  * - Short chapters (a cover, a dedication) that fit on the screen. There's
  *   nothing to scroll, so the rule above would never arm. So a chapter that
- *   still fits once it has settled counts as "read to the end" and arms.
+ *   still fits once it has settled counts as "read to the end" and arms,
+ *   but only if you got there by reading on (Next or auto next). Jumping
+ *   there from the chapter list, a bookmark or reopening the book doesn't
+ *   start anything.
  *   Auto scroll reaching the end arms it too (`arm`), because you switched
  *   auto scroll on: it's scrolling for you.
  * - Flicker at the very bottom. Starting needs you within a few pixels of
@@ -75,6 +78,8 @@ export function createAutoNext({
   let armed = false
   /** You pressed "Stay here": nothing arms by itself until you scroll. */
   let held = false
+  /** You reached this chapter by reading on, so a short one may move on by itself. */
+  let readOn = false
   let shownAt = now()
   let lastTop: number | null = null
   let last: ScrollPosition | null = null
@@ -111,7 +116,7 @@ export function createAutoNext({
   function evaluate() {
     const position = last
     if (!position) return
-    if (!armed && !held && settled() && fitsOnScreen(position)) armed = true
+    if (!armed && !held && readOn && settled() && fitsOnScreen(position)) armed = true
 
     if (timer !== undefined) {
       // Already counting: only scrolling clearly back up stops it.
@@ -135,11 +140,15 @@ export function createAutoNext({
       else evaluate()
     },
 
-    /** A new chapter is on screen: start over, unarmed. */
-    chapterShown() {
+    /**
+     * A new chapter is on screen: start over, unarmed. Say `readOn` when you
+     * got here by reading on (Next or auto next), not by jumping.
+     */
+    chapterShown(options: { readOn?: boolean } = {}) {
       stop()
       armed = false
       held = false
+      readOn = options.readOn ?? false
       lastTop = null
       last = null
       shownAt = now()
