@@ -171,9 +171,12 @@ body {
  * The book's iframe must use the same colour-scheme as the page inside it,
  * or browsers paint it solid white (the dreaded white flash in dark mode).
  * Book pages don't declare one, so we pin the iframe to "light" and let our
- * injected theme do the colouring.
+ * injected theme do the colouring. The still copies held up while a chapter
+ * changes (.turn-curtain, lib/chapterSnapshot.ts) are iframes of the same
+ * pages, so they need the same pin, or they flash white in dark mode.
  */
-.reader-viewer iframe {
+.reader-viewer iframe,
+.turn-curtain iframe {
   color-scheme: light;
   background: transparent;
 }
