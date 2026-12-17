@@ -25,6 +25,7 @@ import {
   type ReadingSettings,
   type TextAlign,
 } from '../lib/settings'
+import { tourStore } from '../lib/tour'
 import { CheckIcon } from './icons'
 
 interface Props {
@@ -204,7 +205,11 @@ export function ReaderSettings({ theme, onLayoutSettled }: Props) {
 
       </Group>
 
-      <div className="pt-5 pb-3">
+      <div className="space-y-2 pt-5 pb-3">
+        {/* Brings back the first-run tour (lib/tour.ts): the reader's part starts as soon as this menu closes, the library's next time you're there. */}
+        <Button variant="tertiary" fullWidth onPress={() => tourStore.replay()}>
+          Show the tour again
+        </Button>
         <Button
           variant="tertiary"
           fullWidth

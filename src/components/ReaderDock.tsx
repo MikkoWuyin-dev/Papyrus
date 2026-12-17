@@ -179,6 +179,7 @@ export function ReaderDock({
         {/* The menu panel */}
         <m.section
           id="reader-menu"
+          data-tour="menu-panel"
           role="dialog"
           aria-label="Reader menu"
           data-open={open}
@@ -368,6 +369,7 @@ export function ReaderDock({
               onShowChapters()
             }}
             isDisabled={!chapterCount}
+            data-tour="contents"
             className="h-11 rounded-full pr-4 pl-3 text-[0.9375rem] font-normal"
           >
             <ListIcon width={20} height={20} className="text-gold-graphic" />
@@ -381,6 +383,7 @@ export function ReaderDock({
             aria-label={open ? 'Close menu' : 'Open menu'}
             aria-expanded={open}
             aria-controls="reader-menu"
+            data-tour="menu"
             onPress={() => onOpenChange(!open)}
             className="size-11 rounded-full"
           >
