@@ -437,23 +437,14 @@ body {
   }
 }
 
-/* The reader menu slides up from the floating pill (see ReaderDock.tsx). */
-.dock-panel {
-  transition:
-    transform 460ms var(--spring-soft),
-    opacity 200ms ease;
-  transform-origin: bottom center;
-}
+/* The dimmed page behind the reader menu. The menu panel itself moves
+   with Motion (see ReaderDock.tsx). */
 .dock-backdrop {
   transition: opacity 250ms ease;
 }
 @media (prefers-reduced-motion: reduce) {
-  .dock-panel,
   .dock-backdrop {
     transition: opacity 120ms linear;
-  }
-  .dock-panel[data-open="false"] {
-    transform: none !important;
   }
 }
 
