@@ -2,12 +2,21 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
+import { asyncEntryScript } from './src/lib/asyncEntry.ts'
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    // Load the app's code async, so the phone's own splash (the static logo)
+    // goes as soon as the page arrives and our flight shows while the code
+    // loads. Why, and the catch, in src/lib/startup.ts.
+    {
+      name: 'papyrus-async-entry',
+      apply: 'build',
+      transformIndexHtml: { order: 'post', handler: asyncEntryScript },
+    },
     // Makes Papyrus installable and lets it open with no connection.
     // The service worker keeps a copy of every file the app is built from
     // (code, styles, fonts, icons). Your books live in IndexedDB on the
