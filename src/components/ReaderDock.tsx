@@ -27,7 +27,7 @@
  * change behind the panel while you adjust it.
  */
 import { Button } from '@heroui/react'
-import { AnimatePresence, useDragControls, type PanInfo, type Variants } from 'motion/react'
+import { AnimatePresence, useDragControls, useReducedMotion, type PanInfo, type Variants } from 'motion/react'
 import * as m from 'motion/react-m'
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { spring } from '../lib/motion'
@@ -102,6 +102,8 @@ export function ReaderDock({
   const [pagesRef, pagesHeight] = useHeight<HTMLDivElement>()
   /** Clip the pages only while the panel changes height, so focus rings aren't cut off the rest of the time. */
   const [resizing, setResizing] = useState(false)
+  /** "Reduce motion" on: the panel changes height at once (Motion already stops the sliding). */
+  const reduceMotion = useReducedMotion()
 
   function showPage(next: 'menu' | 'settings') {
     setDirection(next === 'settings' ? 1 : -1)
@@ -206,7 +208,7 @@ export function ReaderDock({
           <m.div
             initial={false}
             animate={{ height: pagesHeight ?? 'auto' }}
-            transition={spring.soft}
+            transition={reduceMotion ? { duration: 0 } : spring.soft}
             onAnimationStart={() => setResizing(true)}
             onAnimationComplete={() => setResizing(false)}
             className={resizing ? 'overflow-hidden' : undefined}
