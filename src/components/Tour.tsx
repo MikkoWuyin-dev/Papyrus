@@ -105,14 +105,15 @@ export function Tour({ part, onStep, onClose }: Props) {
       onKeyDown={onKeyDown}
       className="tour fixed inset-0 z-[60]"
     >
-      {/* The dim with its hole. With nothing to point at, the hole shrinks to nothing in the middle. */}
+      {/* The dim with its hole. With nothing to point at, the hole shrinks to a dot in the middle, under the card.
+          (Not to zero: browsers skip drawing the shadow of a box with no size, and the dim would vanish.) */}
       <m.div
         aria-hidden
         initial={false}
         animate={
           hole
             ? { top: hole.top, left: hole.left, width: hole.width, height: hole.height, opacity: 1 }
-            : { top: viewport.height / 2, left: viewport.width / 2, width: 0, height: 0, opacity: 1 }
+            : { top: viewport.height / 2, left: viewport.width / 2, width: 1, height: 1, opacity: 1 }
         }
         transition={move}
         className="tour-spot absolute"
@@ -167,7 +168,7 @@ export function Tour({ part, onStep, onClose }: Props) {
             {steps.map((s, i) => (
               <span
                 key={s.id}
-                className={`h-1.5 rounded-full transition-all duration-300 motion-reduce:transition-none ${i === index ? 'w-4 bg-accent' : 'w-1.5 bg-separator'}`}
+                className={`h-1.5 rounded-full transition-all duration-300 motion-reduce:transition-none ${i === index ? 'w-4 bg-accent' : 'w-1.5 bg-foreground/25'}`}
               />
             ))}
           </div>
