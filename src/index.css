@@ -545,3 +545,20 @@ body {
 .sheet-fit {
   max-height: min(85dvh, calc(var(--visual-viewport-height, 100dvh) - max(env(safe-area-inset-top), 0.75rem)));
 }
+
+/*
+ * The first-run tour (components/Tour.tsx). The spotlight is one box whose
+ * huge shadow is the dimmed screen; the box itself is the clear hole. The
+ * ring is a separate box on top, in the accent colour, with a soft glow.
+ */
+.tour-spot {
+  box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.55);
+}
+.dark .tour-spot {
+  box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.68);
+}
+.tour-ring {
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 0 18px 2px color-mix(in srgb, var(--accent) 45%, transparent);
+}

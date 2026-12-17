@@ -29,9 +29,11 @@ import { requestPersistentStorage, store, type BookRecord, type ReadingPosition 
 import { prefersReducedMotion, spring } from '../lib/motion'
 import { withViewTransition } from '../lib/viewTransition'
 import { openBook } from '../route'
+import { useTourSeen, whenSplashGone } from '../lib/tour'
 import { BookCover } from './BookCover'
 import { GridIcon, InstallIcon, ListIcon, MoonIcon, PlusIcon, SunIcon, TrashIcon } from './icons'
 import { Logo } from './Logo'
+import { Tour } from './Tour'
 
 interface Entry {
   book: BookRecord
@@ -186,6 +188,23 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
   const pickFile = () => fileInput.current?.click()
   const canInstall = useCanInstall()
 
+  // The first-run tour (lib/tour.ts): once your library has loaded and the
+  // loading screen has finished, unless you've already seen or skipped it.
+  const tourSeen = useTourSeen('library')
+  const [touring, setTouring] = useState(false)
+  const libraryLoaded = entries !== null
+  useEffect(() => {
+    if (tourSeen || !libraryLoaded) return
+    let alive = true
+    void whenSplashGone().then(() => {
+      // A short breath after the loading screen fades, so the library shows first.
+      setTimeout(() => alive && setTouring(true), 350)
+    })
+    return () => {
+      alive = false
+    }
+  }, [tourSeen, libraryLoaded])
+
   return (
     <div className="mx-auto min-h-dvh max-w-2xl px-5 pt-[max(env(safe-area-inset-top),1rem)] pb-16">
       <header className="flex items-center gap-2 py-2">
@@ -198,6 +217,7 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
               isIconOnly
               onPress={() => void installer.install()}
               aria-label="Install Papyrus on this device"
+              data-tour="install"
               className="rounded-full"
             >
               <InstallIcon />
@@ -208,11 +228,12 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
             isIconOnly
             onPress={onToggleTheme}
             aria-label={theme === 'dark' ? 'Use light theme' : 'Use dark theme'}
+            data-tour="theme"
             className="rounded-full"
           >
             {theme === 'dark' ? <SunIcon key="sun" className="icon-swap" /> : <MoonIcon key="moon" className="icon-swap" />}
           </Button>
-          <Button variant="primary" onPress={pickFile} isPending={busy} className="rounded-full">
+          <Button variant="primary" onPress={pickFile} isPending={busy} className="rounded-full" data-tour="add-book">
             {!busy && <PlusIcon width={18} height={18} />}
             {busy ? 'Opening…' : 'Add book'}
           </Button>
@@ -310,6 +331,7 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
                 {/* List or grid. Your choice is remembered on this device (lib/libraryView.ts). */}
                 <ToggleButtonGroup
                   aria-label="Show books as"
+                  data-tour="library-view"
                   selectionMode="single"
                   disallowEmptySelection
                   selectedKeys={[view]}
@@ -394,6 +416,8 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
           )}
         </div>
       )}
+
+      {touring && <Tour part="library" onClose={() => setTouring(false)} />}
 
       {/* "Are you sure?" before removing a book from this device. */}
       <AlertDialog.Backdrop isOpen={removeOpen} onOpenChange={setRemoveOpen}>

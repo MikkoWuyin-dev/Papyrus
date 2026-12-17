@@ -58,6 +58,7 @@ import { estimateProgress, formatPercent, LOCATION_CHARS, scrollFraction } from 
 import { applyReaderCss, readerCss, type ReaderTheme } from '../lib/readerTheme'
 import { widthChanged } from '../lib/resize'
 import { hideSplash } from '../lib/splash'
+import { useTourSeen, whenSplashGone, type TourStep } from '../lib/tour'
 import { backgroundFor, settingsStore, useReadingSettings } from '../lib/settings'
 import { store, type Bookmark, type BookRecord, type ReadingPosition } from '../lib/storage'
 import { chapterForSpineIndex, flattenToc, matchSpineHref, type Chapter } from '../lib/toc'
@@ -69,6 +70,7 @@ import { ArrowUpIcon, ChevronLeft, ChevronRight } from './icons'
 import { LogoLoader } from './LogoLoader'
 import { ReaderDock } from './ReaderDock'
 import { ScreenNotice } from './ScreenNotice'
+import { Tour } from './Tour'
 
 /** A TOC chapter we've matched to a file in the book. */
 export interface ReaderChapter extends Chapter {
@@ -631,6 +633,36 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
     if (status !== 'loading') hideSplash()
   }, [status])
 
+  // The reader's part of the first-run tour (lib/tour.ts): the first time a
+  // book is open and on screen, or straight after "Show the tour again".
+  // It waits for the loading screen and for the cover-to-page morph to
+  // finish, and starts with every menu and sheet closed.
+  const tourSeen = useTourSeen('reader')
+  const [touring, setTouring] = useState(false)
+  useEffect(() => {
+    if (tourSeen || !ready) return
+    let alive = true
+    let timer: ReturnType<typeof setTimeout> | undefined
+    void whenSplashGone().then(() => {
+      if (!alive) return
+      setMenuOpen(false)
+      setSheetOpen(false)
+      setBookmarksOpen(false)
+      autoScroll.current?.pause('menu')
+      timer = setTimeout(() => alive && setTouring(true), 600)
+    })
+    return () => {
+      alive = false
+      clearTimeout(timer)
+    }
+  }, [tourSeen, ready])
+  // The tour's "Make it yours" step opens the menu; every other step closes it.
+  const onTourStep = useCallback((step: TourStep) => setMenuOpen(step.action === 'open-menu'), [])
+  const endTour = useCallback(() => {
+    setTouring(false)
+    setMenuOpen(false)
+  }, [])
+
   // The end-of-chapter card's buttons. Each stops a running countdown first,
   // so it can't open the next chapter while yours is still loading.
   const goNext = useCallback(() => {
@@ -869,6 +901,8 @@ export function Reader({ book, data, initialPosition, theme, onToggleTheme }: Pr
           }
         />
       )}
+
+      {touring && <Tour part="reader" onStep={onTourStep} onClose={endTour} />}
 
       <BookmarkSheet
         open={bookmarksOpen}
