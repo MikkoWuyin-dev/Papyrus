@@ -7,6 +7,7 @@ import { fontCache, startFontCache } from './lib/fontCache'
 import { installAppFonts } from './lib/fonts'
 import { installer } from './lib/install'
 import { armSplashFailsafe } from './lib/splash'
+import { whenPageReady } from './lib/startup'
 
 // Lets the font picker in Reading settings show each font in its own style.
 installAppFonts()
@@ -21,8 +22,12 @@ armSplashFailsafe()
 // Catch Chrome's "can be installed" event early, before any screen has drawn.
 installer.attach(window)
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+// The build loads this file async (see lib/startup.ts), so it can run before
+// the page is fully read or styled. Draw the app once both are there.
+whenPageReady(() => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
+})
