@@ -65,6 +65,17 @@ export function Tour({ part, onStep, onClose }: Props) {
     nextButton.current?.focus({ preventScroll: true })
   }, [index])
 
+  // Keep keyboard focus on the card. The reader's menu moves focus into
+  // itself when the tour opens it; without this, Enter would press a menu
+  // row under the dim instead of Next.
+  useEffect(() => {
+    const onFocusIn = (event: FocusEvent) => {
+      if (card.current && !card.current.contains(event.target as Node)) nextButton.current?.focus({ preventScroll: true })
+    }
+    document.addEventListener('focusin', onFocusIn)
+    return () => document.removeEventListener('focusin', onFocusIn)
+  }, [])
+
   useLayoutEffect(() => {
     if (card.current) setCardHeight(card.current.offsetHeight)
   }, [index, viewport.width])
