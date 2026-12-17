@@ -4,9 +4,13 @@
  *  - "A new version is ready" when an update has downloaded. It waits for
  *    your tap, so the page never reloads while you're reading.
  * Shown on the library screen only; in a book it waits until you go back.
+ * The note springs up from the bottom and sinks away again (Motion).
  */
 import { Button } from '@heroui/react'
+import { AnimatePresence } from 'motion/react'
+import * as m from 'motion/react-m'
 import { useEffect } from 'react'
+import { spring } from '../lib/motion'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { CheckIcon, CloseIcon } from './icons'
 
@@ -41,14 +45,23 @@ export function AppUpdates({ visible }: { visible: boolean }) {
     return () => clearTimeout(timer)
   }, [offlineReady, visible, setOfflineReady])
 
-  if (!visible || (!needRefresh && !offlineReady)) return null
+  const show = visible && (needRefresh || offlineReady)
 
   return (
     <div
       role="status"
-      className="fixed inset-x-0 bottom-0 z-50 flex justify-center px-4 pb-[max(env(safe-area-inset-bottom),1rem)]"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-4 pb-[max(env(safe-area-inset-bottom),1rem)]"
     >
-      <div className="rise-in flex w-full max-w-md items-center gap-3 glass-strong rounded-2xl p-3 pl-4 text-overlay-foreground">
+      <AnimatePresence>
+      {show && (
+      <m.div
+        key="note"
+        initial={{ opacity: 0, y: 24, scale: 0.96 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 24, scale: 0.96, transition: { duration: 0.18 } }}
+        transition={spring.snappy}
+        className="pointer-events-auto flex w-full max-w-md items-center gap-3 glass-strong rounded-2xl p-3 pl-4 text-overlay-foreground"
+      >
         {needRefresh ? (
           <>
             <p className="flex-1 text-sm">A new version of Papyrus is ready.</p>
@@ -74,7 +87,9 @@ export function AppUpdates({ visible }: { visible: boolean }) {
             </Button>
           </>
         )}
-      </div>
+      </m.div>
+      )}
+      </AnimatePresence>
     </div>
   )
 }

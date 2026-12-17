@@ -7,8 +7,14 @@
  * books" flips between them and is remembered on this device. Tapping any
  * cover opens that book at your saved spot.
  * Built from HeroUI pieces: Button, Card, ToggleButtonGroup, Alert and AlertDialog.
+ *
+ * Removing a book uses Motion (components/MotionRoot.tsx): the card shrinks away and
+ * the books below glide up into the gap. Remove two in a row and the second
+ * picks up from wherever the first left things, with nothing snapping.
  */
 import { Alert, AlertDialog, Button, Card, ToggleButton, ToggleButtonGroup } from '@heroui/react'
+import { AnimatePresence, type Variants } from 'motion/react'
+import * as m from 'motion/react-m'
 import { useEffect, useRef, useState, type ChangeEvent, type CSSProperties } from 'react'
 import { bookIdFor } from '../lib/bookId'
 import { readBookInfo, readCover } from '../lib/epub'
@@ -20,7 +26,8 @@ import { forgetCover } from '../lib/coverUrls'
 import { coverMorphClass } from '../lib/morph'
 import { libraryViewStore, splitLibrary, useLibraryView, type LibraryView } from '../lib/libraryView'
 import { requestPersistentStorage, store, type BookRecord, type ReadingPosition } from '../lib/storage'
-import { canAnimate, withViewTransition } from '../lib/viewTransition'
+import { prefersReducedMotion, spring } from '../lib/motion'
+import { withViewTransition } from '../lib/viewTransition'
 import { openBook } from '../route'
 import { BookCover } from './BookCover'
 import { GridIcon, InstallIcon, ListIcon, MoonIcon, PlusIcon, SunIcon, TrashIcon } from './icons'
@@ -143,15 +150,15 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
     if (!removing) return
     const id = removing.id
     setRemoveOpen(false)
-    // Let the dialog finish fading first, so it isn't frozen into the
-    // "before" picture of the removal animation.
-    const wait = canAnimate() ? new Promise((done) => setTimeout(done, DIALOG_CLOSE_MS)) : null
+    // Let the dialog finish fading first, so you see the card go.
+    const wait = prefersReducedMotion() ? null : new Promise((done) => setTimeout(done, DIALOG_CLOSE_MS))
     await store.removeBook(id)
     const [next] = await Promise.all([loadEntries(), wait])
-    // The removed card shrinks away and the ones below spring up into the
-    // gap (index.css, "list"). Each card gets its own name for this change only.
-    withViewTransition('list', () => setEntries(next), window, () => nameCards(shelf.current))
-    forgetCover(id)
+    // The removed card shrinks away and the ones below glide up into the
+    // gap (cardMotion below).
+    setEntries(next)
+    // The cover picture stays until the card has finished leaving.
+    setTimeout(() => forgetCover(id), 600)
   }
 
   function askRemove(book: BookRecord) {
@@ -247,12 +254,30 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
 
       {entries && entries.length > 0 && (
         <div ref={shelf}>
+          <AnimatePresence initial={false} mode="popLayout">
           {current && (
-            <section aria-labelledby="reading-now" className="mb-10">
+            <m.section
+              key="reading-now"
+              layout="position"
+              transition={spring.soft}
+              exit={{ opacity: 0, transition: { duration: 0.2 } }}
+              aria-labelledby="reading-now"
+              className="mb-10"
+            >
               <h2 id="reading-now" className="mb-3 font-serif text-lg font-semibold">
                 Reading now
               </h2>
-              <div data-card-id={current.book.id} className={riseIn ? 'rise-in' : undefined}>
+              {/* When this book is removed, the next one takes its place: the old card shrinks away, the new one grows in. */}
+              <AnimatePresence initial={false} mode="popLayout">
+              <m.div
+                key={current.book.id}
+                data-card-id={current.book.id}
+                variants={cardMotion}
+                initial="enter"
+                animate="shown"
+                exit="leave"
+                className={riseIn ? 'rise-in' : undefined}
+              >
                 <Card className="flex-row gap-5 p-4">
                   <CoverButton id={current.book.id} title={current.book.title} cover={current.cover} className="w-28" />
                   <div className="flex min-w-0 flex-1 flex-col">
@@ -269,12 +294,14 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
                     </div>
                   </div>
                 </Card>
-              </div>
-            </section>
+              </m.div>
+              </AnimatePresence>
+            </m.section>
           )}
+          </AnimatePresence>
 
           {rest.length > 0 && (
-            <section aria-labelledby="more-books">
+            <m.section layout="position" transition={spring.soft} aria-labelledby="more-books">
               <div className="mb-3 flex items-center justify-between gap-3">
                 <h2 id="more-books" className="font-serif text-lg font-semibold">
                   {current ? 'More books' : 'All books'}{' '}
@@ -302,13 +329,20 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
               </div>
 
               {view === 'list' ? (
-                <ul className="divide-y divide-separator">
+                <ul key="list" className="relative">
+                  <AnimatePresence initial={false} mode="popLayout">
                   {rest.map(({ book, position, cover }, index) => (
                     // Books rise into place one after another when the library first shows.
-                    <li
+                    // The hairline between books is the top border of every book but the first.
+                    <m.li
                       key={book.id}
                       data-card-id={book.id}
-                      className={`flex gap-4 py-4 first:pt-1 ${riseIn ? 'rise-in' : ''}`}
+                      layout="position"
+                      variants={cardMotion}
+                      initial="enter"
+                      animate="shown"
+                      exit="leave"
+                      className={`flex gap-4 ${index === 0 ? 'pt-1 pb-4' : 'border-t border-separator py-4'} ${riseIn ? 'rise-in' : ''}`}
                       style={{ '--i': Math.min(index + 1, 6) } as CSSProperties}
                     >
                       <CoverButton id={book.id} title={book.title} cover={cover} className="w-16" />
@@ -323,15 +357,22 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
                           <RemoveButton title={book.title} onPress={() => askRemove(book)} className="ml-auto" />
                         </div>
                       </div>
-                    </li>
+                    </m.li>
                   ))}
+                  </AnimatePresence>
                 </ul>
               ) : (
-                <ul className="grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4">
+                <ul key="grid" className="relative grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4">
+                  <AnimatePresence initial={false} mode="popLayout">
                   {rest.map(({ book, position, cover }, index) => (
-                    <li
+                    <m.li
                       key={book.id}
                       data-card-id={book.id}
+                      layout="position"
+                      variants={cardMotion}
+                      initial="enter"
+                      animate="shown"
+                      exit="leave"
                       className={`flex min-w-0 flex-col ${riseIn ? 'rise-in' : ''}`}
                       style={{ '--i': Math.min(index + 1, 6) } as CSSProperties}
                     >
@@ -344,11 +385,12 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
                         </div>
                         <RemoveButton title={book.title} onPress={() => askRemove(book)} className="-mr-2 -mb-2" />
                       </div>
-                    </li>
+                    </m.li>
                   ))}
+                  </AnimatePresence>
                 </ul>
               )}
-            </section>
+            </m.section>
           )}
         </div>
       )}
@@ -381,9 +423,14 @@ export function Home({ theme, onToggleTheme }: { theme: ReaderTheme; onToggleThe
   )
 }
 
-/** Gives each book card its own name for the removal animation; returns the tidy-up. */
-function nameCards(shelf: HTMLElement | null) {
-  return nameEach(shelf, '[data-card-id]', (el) => `book-card-${el.dataset.cardId ?? ''}`)
+/**
+ * A book card arriving or leaving. Leaving, it shrinks a little and fades;
+ * the cards after it glide into the gap at the same time (their `layout`).
+ */
+const cardMotion: Variants = {
+  enter: { opacity: 0, scale: 0.94 },
+  shown: { opacity: 1, scale: 1, transition: spring.soft },
+  leave: { opacity: 0, scale: 0.9, transition: { duration: 0.22, ease: [0.2, 0.7, 0.2, 1] } },
 }
 
 /** Gives each cover its own name for the list ↔ grid switch; returns the tidy-up. */

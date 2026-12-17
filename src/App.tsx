@@ -8,6 +8,7 @@ import { Home } from './components/Home'
 import { Reader } from './components/Reader'
 import { ScreenNotice } from './components/ScreenNotice'
 import { fontCache } from './lib/fontCache'
+import { MotionRoot } from './components/MotionRoot'
 import { hideSplash } from './lib/splash'
 import type { ReaderTheme } from './lib/readerTheme'
 import { store, type BookRecord, type ReadingPosition } from './lib/storage'
@@ -20,14 +21,14 @@ export default function App() {
   useAppAccent(theme)
 
   return (
-    <>
+    <MotionRoot>
       {route.name === 'read' ? (
         <ReaderScreen key={route.bookId} bookId={route.bookId} theme={theme} onToggleTheme={toggleTheme} />
       ) : (
         <Home theme={theme} onToggleTheme={toggleTheme} />
       )}
       <AppUpdates visible={route.name === 'home'} />
-    </>
+    </MotionRoot>
   )
 }
 
