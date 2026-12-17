@@ -7,8 +7,9 @@
  * possible.
  *
  * Open: a rounded panel springs up from the pill, the page behind dims, and
- * the menu button turns into an X. Tap the X, tap the dimmed page, press
- * Escape, or drag the panel down by its handle (or its title) to close it.
+ * the menu button turns into an X. Tap the X, tap the dimmed page or press
+ * Escape to close it. There's no drag-to-close on purpose: you found it too
+ * easy to scroll the book by mistake while trying to drag the panel.
  * The movement is Motion's (components/MotionRoot.tsx): real springs, so tapping again
  * halfway through turns the panel round smoothly instead of jumping.
  *
@@ -27,9 +28,9 @@
  * change behind the panel while you adjust it.
  */
 import { Button } from '@heroui/react'
-import { AnimatePresence, useDragControls, useReducedMotion, type PanInfo, type Variants } from 'motion/react'
+import { AnimatePresence, useReducedMotion, type Variants } from 'motion/react'
 import * as m from 'motion/react-m'
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { spring } from '../lib/motion'
 import type { ReaderTheme } from '../lib/readerTheme'
 import {
@@ -96,9 +97,6 @@ export function ReaderDock({
   const [view, setView] = useState<'menu' | 'settings'>('menu')
   /** 1 going into settings, -1 coming back: which way the pages slide. */
   const [direction, setDirection] = useState<1 | -1>(1)
-  /** Closed by dragging down: the panel carries on down instead of sinking back. */
-  const [dragClosed, setDragClosed] = useState(false)
-  const dragControls = useDragControls()
   const [pagesRef, pagesHeight] = useHeight<HTMLDivElement>()
   /** Clip the pages only while the panel changes height, so focus rings aren't cut off the rest of the time. */
   const [resizing, setResizing] = useState(false)
@@ -108,18 +106,6 @@ export function ReaderDock({
   function showPage(next: 'menu' | 'settings') {
     setDirection(next === 'settings' ? 1 : -1)
     setView(next)
-  }
-
-  /** Let go after dragging the panel: far or fast enough down closes it, otherwise it springs back. */
-  function handleDragEnd(_event: unknown, info: PanInfo) {
-    if (info.offset.y > 80 || info.velocity.y > 500) {
-      setDragClosed(true)
-      onOpenChange(false)
-    }
-  }
-
-  function startDrag(event: PointerEvent) {
-    dragControls.start(event)
   }
   /** A short "Added" / "Already saved" note after tapping Bookmark this spot. */
   const [bookmarkNote, setBookmarkNote] = useState<string | null>(null)
@@ -185,24 +171,9 @@ export function ReaderDock({
           inert={!open}
           initial={false}
           animate={open ? 'open' : 'closed'}
-          custom={dragClosed}
           variants={panelVariants}
-          drag="y"
-          dragListener={false}
-          dragControls={dragControls}
-          dragConstraints={{ top: 0, bottom: 0 }}
-          dragElastic={{ top: 0.05, bottom: 0.9 }}
-          onDragEnd={handleDragEnd}
-          // Once it has gone, forget the drag, so the next open springs up from the pill as usual.
-          onAnimationComplete={(definition) => {
-            if (definition === 'closed') setDragClosed(false)
-          }}
-          className={`mb-3 w-full max-w-md origin-bottom glass-strong rounded-3xl px-2 pb-2 text-overlay-foreground ${open ? 'pointer-events-auto' : ''}`}
+          className={`mb-3 w-full max-w-md origin-bottom glass-strong rounded-3xl p-2 text-overlay-foreground ${open ? 'pointer-events-auto' : ''}`}
         >
-          {/* The grab handle: drag it down to close. Mouse and keyboard users have the X and Escape. */}
-          <div aria-hidden onPointerDown={startDrag} className="flex cursor-grab touch-none justify-center pt-2 pb-1">
-            <span className="h-1 w-9 rounded-full bg-muted/40" />
-          </div>
 
           {/* The two pages. The box springs to each page's height while the pages slide. */}
           <m.div
@@ -224,7 +195,7 @@ export function ReaderDock({
               animate="center"
               exit="exit"
             >
-              <div className="flex items-center gap-1 px-1 pb-2">
+              <div className="flex items-center gap-1 px-1 pt-1 pb-2">
                 <Button
                   ref={settingsBack}
                   variant="ghost"
@@ -252,8 +223,7 @@ export function ReaderDock({
               animate="center"
               exit="exit"
             >
-          {/* The book's title doubles as a second grab handle. */}
-          <div onPointerDown={startDrag} className="flex touch-none items-center gap-3 px-3 pt-1 pb-3">
+          <div className="flex items-center gap-3 px-3 pt-2 pb-3">
             <Logo width={36} height={36} className="shrink-0" />
             <div className="min-w-0">
               <p className="truncate font-serif text-base leading-tight font-semibold">{bookTitle}</p>
@@ -445,8 +415,7 @@ function MenuItem({ ref, icon, label, detail, onPress, isDisabled }: MenuItemPro
 
 /**
  * The panel opening and closing. Closed, it waits just below its place,
- * see-through and a touch smaller. After a drag down it carries on down
- * instead, so it looks like you threw it away.
+ * see-through and a touch smaller.
  */
 const panelVariants: Variants = {
   open: {
@@ -455,16 +424,12 @@ const panelVariants: Variants = {
     scale: 1,
     transition: { y: spring.soft, scale: spring.soft, opacity: { duration: 0.18 } },
   },
-  closed: (dragClosed: boolean) => ({
-    y: dragClosed ? 220 : 24,
+  closed: {
+    y: 24,
     opacity: 0,
-    scale: dragClosed ? 1 : 0.97,
-    transition: {
-      y: dragClosed ? { type: 'spring', stiffness: 260, damping: 32 } : spring.soft,
-      scale: spring.soft,
-      opacity: { duration: dragClosed ? 0.22 : 0.16 },
-    },
-  }),
+    scale: 0.97,
+    transition: { y: spring.soft, scale: spring.soft, opacity: { duration: 0.16 } },
+  },
 }
 
 /** The menu and settings pages slide sideways past each other. */
